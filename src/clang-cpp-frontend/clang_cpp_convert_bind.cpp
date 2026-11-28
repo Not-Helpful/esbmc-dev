@@ -122,6 +122,7 @@ bool clang_cpp_convertert::get_vft_binding_expr_base(
   exprt base;
   if (get_expr(*member.getBase(), base))
     return true;
+  DBM_PRINT("[bind] id=" << base.id() << " type=" << base.type().id());
 
   // For `ptr->F`, the base is a pointer and the object is `*ptr`. For `obj.F`
   // (a reference or dereferenced-pointer object expression that still needs
@@ -162,7 +163,6 @@ bool clang_cpp_convertert::get_vft_binding_expr_function(
 {
   std::string base_class_id, base_class_name;
   get_decl_name(*md.getParent(), base_class_name, base_class_id);
-
 
   const symbolt *symbol;
   if (get_method_declaration(md, symbol))
