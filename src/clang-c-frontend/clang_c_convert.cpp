@@ -474,7 +474,16 @@ bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
     t.remove(irept::a_incomplete);
     sym->set_type(std::move(t));
   }
-
+  // if (
+  //   sym->get_type().tag() ==
+  //   "struct "
+  //   "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
+  //   "comparable,"
+  //   " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>")
+  // {
+  //   DBM_PRINT("TEST888");
+  //   sym->get_type().dump();
+  // }
   return false;
 }
 
@@ -4382,9 +4391,9 @@ void clang_c_convertert::convert_derived_to_base(
   bool checked,
   bool operand_is_pure)
 {
-  DBM_PRINT(
-    "[d2b] enter path=" << (path_end - path_begin) << " checked=" << checked
-                        << " type=" << expr.type().pretty());
+  // DBM_PRINT(
+  //   "[d2b] enter path=" << (path_end - path_begin) << " checked=" << checked
+  //                       << " type=" << expr.type().pretty());
   // Route the derived->base conversion structurally through the nested
   // base-subobject components ("@base@<id>") added by
   // get_base_components_methods, rather than adjusting a byte offset. For a
@@ -4404,8 +4413,8 @@ void clang_c_convertert::convert_derived_to_base(
     // yet; fall back to the plain typecast (handled below).
     if (spec->isVirtual() || !base_decl)
     {
-      DBM_PRINT("[routed=false] virtual/nodecl");
-      DBM_PRINT("1");
+      // DBM_PRINT("[routed=false] virtual/nodecl");
+      // DBM_PRINT("1");
       routed = false;
       break;
     }
@@ -4414,8 +4423,8 @@ void clang_c_convertert::convert_derived_to_base(
     const symbolt *base_sym = context.find_symbol(base_id);
     if (!base_sym)
     {
-      DBM_PRINT("[routed=false] no symbol: " << base_id);
-      DBM_PRINT("2");
+      // DBM_PRINT("[routed=false] no symbol: " << base_id);
+      // DBM_PRINT("2");
       routed = false;
       break;
     }
@@ -4428,14 +4437,13 @@ void clang_c_convertert::convert_derived_to_base(
       ns.follow(ptr_mode ? cur.type().subtype() : cur.type());
     // if (
     //   cur_struct.tag() ==
-    //   "struct "
-    //   "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
-    //   "comparable,"
-    //   " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>" &&
-    //   !cur_struct.incomplete()
-    // )
+    //     "struct "
+    //     "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
+    //     "comparable,"
+    //     " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>" &&
+    //   !cur_struct.incomplete())
     // {
-    //   // DBM_PRINT("TEST555");
+    //   DBM_PRINT("TEST555");
     // }
     if (
       !cur_struct.is_struct() ||
@@ -4769,9 +4777,9 @@ bool clang_c_convertert::get_cast_expr(
   }
 
   new_expr = expr;
-  DBM_PRINT(
-    "[gce] kind=" << (int)cast.getCastKind() << " out.id=" << expr.id()
-                  << " out.type=" << expr.type().id());
+  // DBM_PRINT(
+  //   "[gce] kind=" << (int)cast.getCastKind() << " out.id=" << expr.id()
+  //                 << " out.type=" << expr.type().id());
   return false;
 }
 

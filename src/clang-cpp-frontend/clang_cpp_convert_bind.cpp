@@ -90,6 +90,7 @@ bool clang_cpp_convertert::get_vft_binding_expr(
   const clang::MemberExpr &member,
   exprt &new_expr)
 {
+
   /*
    * To turn `x->F` into `x->X@vtable_pointer->F`, we would need
    * a bunch of dereference expressions nested together.
@@ -122,7 +123,7 @@ bool clang_cpp_convertert::get_vft_binding_expr_base(
   exprt base;
   if (get_expr(*member.getBase(), base))
     return true;
-  DBM_PRINT("[bind] id=" << base.id() << " type=" << base.type().id());
+  // DBM_PRINT("[bind] id=" << base.id() << " type=" << base.type().id());
 
   // For `ptr->F`, the base is a pointer and the object is `*ptr`. For `obj.F`
   // (a reference or dereferenced-pointer object expression that still needs
