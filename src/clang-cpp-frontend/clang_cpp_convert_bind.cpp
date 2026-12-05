@@ -106,16 +106,16 @@ bool clang_cpp_convertert::get_vft_binding_expr(
   exprt vtable_ptr_deref;
   get_vft_binding_expr_vtable_ptr(*md, vtable_ptr_deref, base_deref);
 
-  {
-    std::string cls_name, cls_id;
-    get_decl_name(*md->getParent(), cls_name, cls_id);
-    DBM_PRINT(
-      "[vft] loc=" << member.getBeginLoc().printToString(
-                        ASTContext->getSourceManager())
-                   << " | owner=" << cls_id << " | recv.ident="
-                   << base_deref.type().identifier() << " | recv.sub="
-                   << base_deref.type().subtype().identifier());
-  }
+  // {
+  //   std::string cls_name, cls_id;
+  //   get_decl_name(*md->getParent(), cls_name, cls_id);
+  //   DBM_PRINT(
+  //     "[vft] loc=" << member.getBeginLoc().printToString(
+  //                       ASTContext->getSourceManager())
+  //                  << " | owner=" << cls_id << " | recv.ident="
+  //                  << base_deref.type().identifier() << " | recv.sub="
+  //                  << base_deref.type().subtype().identifier());
+  // }
 
   // Then deal with F dereferencing
   exprt f_expr;
