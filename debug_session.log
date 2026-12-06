@@ -1,0 +1,1021 @@
+❌️ Undefined command: "expr.type".  Try "help".
+#7  0x00005555563c7cf0 in member2tc<irep_container<type2t>&, irep_container<expr2t>&, irep_idt const&>
+    (args=..., args=..., args=...) at /home/helpful/.repos/esbmc-dev/src/irep2/irep2_expr.h:179
+179	irep_typedefs(member);
+174	irep_typedefs(pointer_capability);
+175	irep_typedefs(address_of);
+176	irep_typedefs(byte_extract);
+177	irep_typedefs(byte_update);
+178	irep_typedefs(with);
+179	irep_typedefs(member);
+180	irep_typedefs(member_ref);
+181	irep_typedefs(ptr_mem);
+182	irep_typedefs(index);
+183	irep_typedefs(isnan);
+
+                      * tag: struct stdexec::__any::__iroot
+                      * components: 
+                        0: component
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: virtual_table::tag-struct stdexec::__any::__iroot
+                            * name: tag-struct stdexec::__any::__iroot::@vtable_pointer
+                            * access: public
+                            * base_name: @vtable_pointer
+                            * pretty_name: struct stdexec::__any::__iroot@vtable_pointer
+                            * is_vtptr: 1
+                      * methods: 
+                        0: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#this
+                                * return_type: destructor
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                            * pretty_name: ~__iroot
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 440
+                              * column: 5
+                        1: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#this
+                                * return_type: empty
+                                    * #cpp_type: void
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                            * pretty_name: __delete_
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 442
+                              * column: 5
+                        2: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1this
+                                * return_type: bool
+                                    * #cpp_type: bool
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                            * pretty_name: __empty_
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 458
+                              * column: 5
+                        3: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#this
+                                * return_type: empty
+                                    * #cpp_type: void
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                            * pretty_name: __reset_
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 464
+                              * column: 5
+                        4: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1this
+                                * return_type: pointer
+                                    * subtype: symbol
+                                        * identifier: tag-struct stdexec::__type_index
+                                        * #constant: 1
+                                    * #reference: 1
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                            * pretty_name: __type_
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 469
+                              * column: 5
+                        5: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1this
+                                * return_type: pointer
+                                    * subtype: empty
+                                        * #cpp_type: void
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                            * pretty_name: __data_
+                            * is_inlined: 1
+                            * is_virtual: 1
+                            * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 475
+                              * column: 5
+                        6: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#this
+                                * return_type: destructor
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                            * pretty_name: ~__iroot
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 440
+                              * column: 5
+                        7: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#this
+                                * return_type: empty
+                                    * #cpp_type: void
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#
+                            * pretty_name: __slice_to_
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 481
+                              * column: 5
+                        8: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1this
+                                * return_type: empty
+                                    * #cpp_type: void
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1
+                            * access: private
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1
+                            * pretty_name: __indirect_bind_
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 482
+                              * column: 5
+                        9: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#this
+                                  1: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                          * #reference: 1
+                                      * name: operator=::ref
+                                      * identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                                      * #location: 
+                                        * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                                        * line: 432
+                                        * function: operator=
+                                        * column: 10
+                                      * #base_name: operator=::ref
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                                * return_type: pointer
+                                    * subtype: symbol
+                                        * identifier: tag-struct stdexec::__any::__iroot
+                                    * #reference: 1
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#
+                            * pretty_name: operator=
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 432
+                              * column: 10
+                        10: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#this
+                                * return_type: constructor
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#
+                            * pretty_name: __iroot
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 432
+                              * column: 10
+                        11: code
+                            * type: code
+                                * arguments: 
+                                  0: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                      * #base_name: this
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#this
+                                  1: argument
+                                      * type: pointer
+                                          * subtype: symbol
+                                              * identifier: tag-struct stdexec::__any::__iroot
+                                              * #constant: 1
+                                          * #reference: 1
+                                      * name: __iroot::ref
+                                      * identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                                      * #location: 
+                                        * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                                        * line: 432
+                                        * function: __iroot
+                                        * column: 10
+                                      * #base_name: __iroot::ref
+                                      * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                                * return_type: constructor
+                                * exception_spec_kind: non_throwing
+                                * #inlined: 1
+                            * name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#
+                            * access: public
+                            * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#
+                            * pretty_name: __iroot
+                            * is_inlined: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 432
+                              * column: 10
+                      * alignment: constant
+                          * type: unsignedbv
+                              * width: 64
+                          * value: 0000000000000000000000000000000000000000000000000000000000001000
+                          * #cformat: 8
+                      * #location: 
+                        * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                        * line: 432
+                        * column: 3
+                  * name: @base@tag-struct stdexec::__any::__iroot
+                  * base_name: @base@tag-struct stdexec::__any::__iroot
+                  * pretty_name: @base@tag-struct stdexec::__any::__iroot
+                  * from_base: 1
+                  * is_base_subobject: 1
+            * methods: 
+              0: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#this
+                      * return_type: destructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                  * pretty_name: ~__iroot
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 440
+                    * column: 5
+              1: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#this
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                  * pretty_name: __delete_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__delete_#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 442
+                    * column: 5
+              2: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1this
+                      * return_type: bool
+                          * #cpp_type: bool
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                  * pretty_name: __empty_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__empty_#1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 458
+                    * column: 5
+              3: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#this
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                  * pretty_name: __reset_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__reset_#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 464
+                    * column: 5
+              4: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1this
+                      * return_type: pointer
+                          * subtype: symbol
+                              * identifier: tag-struct stdexec::__type_index
+                              * #constant: 1
+                          * #reference: 1
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                  * pretty_name: __type_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__type_#1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 469
+                    * column: 5
+              5: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1this
+                      * return_type: pointer
+                          * subtype: empty
+                              * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                  * pretty_name: __data_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@__data_#1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 475
+                    * column: 5
+              6: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#this
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__slice_to_#
+                  * pretty_name: __slice_to_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 481
+                    * column: 5
+              7: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1this
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1
+                  * access: private
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__indirect_bind_#1
+                  * pretty_name: __indirect_bind_
+                  * is_inlined: 1
+                  * from_base: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 482
+                    * column: 5
+              8: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                                * #reference: 1
+                            * name: operator=::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 432
+                              * function: operator=
+                              * column: 10
+                            * #base_name: operator=::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                      * return_type: pointer
+                          * subtype: symbol
+                              * identifier: tag-struct stdexec::__any::__iroot
+                          * #reference: 1
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@operator=#&1$@N@stdexec@N@__any@S@__iroot#
+                  * pretty_name: operator=
+                  * is_inlined: 1
+                  * from_base: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 432
+                    * column: 10
+              9: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#this
+                      * return_type: constructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#
+                  * pretty_name: __iroot
+                  * is_inlined: 1
+                  * from_base: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 432
+                    * column: 10
+              10: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                                    * #constant: 1
+                                * #reference: 1
+                            * name: __iroot::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 432
+                              * function: __iroot
+                              * column: 10
+                            * #base_name: __iroot::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#::ref
+                      * return_type: constructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__iroot@F@__iroot#&1$@N@stdexec@N@__any@S@__iroot#
+                  * pretty_name: __iroot
+                  * is_inlined: 1
+                  * from_base: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 432
+                    * column: 10
+              11: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__slice_to_#&$@N@stdexec@N@__any@S@__value_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__value_proxy_root<stdexec::__any::__iequality_comparable>
+                                * #reference: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 841
+                              * function: __slice_to_
+                              * column: 40
+                            * #base_name: __result::0
+                            * #identifier: c:__any.hpp@29767@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__slice_to_#&$@N@stdexec@N@__any@S@__value_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#@__result::0
+                      * return_type: empty
+                          * #cpp_type: void
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__slice_to_#&$@N@stdexec@N@__any@S@__value_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__slice_to_#&$@N@stdexec@N@__any@S@__value_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * pretty_name: __slice_to_
+                  * is_inlined: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__slice_to_#&$@N@stdexec@N@__any@S@__value_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 841
+                    * column: 5
+              12: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__reference_proxy_root<stdexec::__any::__iequality_comparable>
+                                * #reference: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 871
+                              * function: __indirect_bind_
+                              * column: 45
+                            * #base_name: __result::0
+                            * #identifier: c:__any.hpp@30905@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#@__result::0
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * pretty_name: __indirect_bind_
+                  * is_inlined: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 871
+                    * column: 5
+              13: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                                    * #constant: 1
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#1this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__reference_proxy_root<stdexec::__any::__iequality_comparable>
+                                * #reference: 1
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 882
+                              * function: __indirect_bind_
+                              * column: 22
+                            * #base_name: __result::0
+                            * #identifier: c:__any.hpp@31308@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#1@__result::0
+                      * return_type: empty
+                          * #cpp_type: void
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#1
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#1
+                  * pretty_name: __indirect_bind_
+                  * is_inlined: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__indirect_bind_#&$@N@stdexec@N@__any@S@__reference_proxy_root>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 881
+                    * column: 5
+              14: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#this
+                      * return_type: destructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * pretty_name: ~__interface_base
+                  * is_inlined: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              15: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__iroot
+                            * #base_name: this
+                            * #identifier: tag-struct stdexec::__any::__iroot::thunk::c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#::this
+                      * return_type: empty
+                  * name: tag-struct stdexec::__any::__iroot::thunk::c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * pretty_name: ~__interface_base
+                  * is_inlined: 1
+                  * is_virtual: 1
+                  * virtual_name: c:@N@stdexec@N@__any@S@__iroot@F@~__iroot#
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              16: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#this
+                      * return_type: constructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#
+                  * pretty_name: __interface_base
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              17: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                                    * #constant: 1
+                                * #reference: 1
+                            * name: __interface_base::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 814
+                              * function: __interface_base
+                              * column: 10
+                            * #base_name: __interface_base::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                      * return_type: constructor
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * pretty_name: __interface_base
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              18: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                                * #rvalue_reference: 1
+                            * name: __interface_base::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 814
+                              * function: __interface_base
+                              * column: 10
+                            * #base_name: __interface_base::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                      * return_type: constructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@__interface_base#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * pretty_name: __interface_base
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              19: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                                    * #constant: 1
+                                * #reference: 1
+                            * name: operator=::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 814
+                              * function: operator=
+                              * column: 10
+                            * #base_name: operator=::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                      * return_type: pointer
+                          * subtype: symbol
+                              * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                          * #reference: 1
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&1$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * pretty_name: operator=
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              20: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#this
+                        1: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                                * #rvalue_reference: 1
+                            * name: operator=::ref
+                            * identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                            * #location: 
+                              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                              * line: 814
+                              * function: operator=
+                              * column: 10
+                            * #base_name: operator=::ref
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#::ref
+                      * return_type: pointer
+                          * subtype: symbol
+                              * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                          * #reference: 1
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@operator=#&&$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#S0_#S1_#Vl24#Vl8#
+                  * pretty_name: operator=
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+              21: code
+                  * type: code
+                      * arguments: 
+                        0: argument
+                            * type: pointer
+                                * subtype: symbol
+                                    * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                            * #base_name: this
+                            * #identifier: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#this
+                      * return_type: destructor
+                      * exception_spec_kind: non_throwing
+                      * #inlined: 1
+                  * name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * access: public
+                  * base_name: c:@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8@F@~__interface_base#
+                  * pretty_name: ~__interface_base
+                  * is_inlined: 1
+                  * #location: 
+                    * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+                    * line: 814
+                    * column: 10
+            * alignment: constant
+                * type: unsignedbv
+                    * width: 64
+                * value: 0000000000000000000000000000000000000000000000000000000000001000
+                * #cformat: 8
+            * bases: 
+              0: tag-struct stdexec::__any::__iroot
+            * #location: 
+              * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+              * line: 809
+              * column: 3
+        * operands: 
+          0: symbol
+              * type: pointer
+                  * subtype: symbol
+                      * identifier: tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+                      * #constant: 1
+                  * #reference: 1
+              * name: __arg::0
+              * identifier: c:__any.hpp@9168@N@stdexec@N@__any@S@__access@S@__empty_t@F@operator()<#$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8>#&1S0_#1@__arg::0
+              * #location: 
+        * #location: 
+          * file: /home/helpful/.installs/hpx/built-with-clang-24/include/exec/../stdexec/__detail/__any.hpp
+          * line: 251
+          * function: operator()
+          * column: 16
+        * #implicit: 1
+  * component_name: tag-struct stdexec::__any::__iroot::@vtable_pointer
