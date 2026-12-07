@@ -1693,10 +1693,10 @@ public:
       source->type->type_id != type2t::pointer_id &&
       source->type->type_id != type2t::array_id)
     {
-      if (!(
-        struct_union_get_component_number(source->type, memb).has_value() ==
-        (type->type_id != type2t::code_id)))
-      {
+      // if (!(
+      //   struct_union_get_component_number(source->type, memb).has_value() ==
+      //   (type->type_id != type2t::code_id)))
+      // {
         DBM_PRINT("HERE");
         DBM_PRINT("TYPE");
         type->dump();
@@ -1704,7 +1704,7 @@ public:
         source->dump();
         DBM_PRINT("MEMB");
         DBM_PRINT(memb);
-      }
+      // }
       assert(
         struct_union_get_component_number(source->type, memb).has_value() ==
         (type->type_id != type2t::code_id));
