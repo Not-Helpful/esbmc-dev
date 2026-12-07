@@ -4391,9 +4391,19 @@ void clang_c_convertert::convert_derived_to_base(
   bool checked,
   bool operand_is_pure)
 {
-  // DBM_PRINT(
-  //   "[d2b] enter path=" << (path_end - path_begin) << " checked=" << checked
-  //                       << " type=" << expr.type().pretty());
+  DBM_PRINT(
+    "[d2b] enter path=" << (path_end - path_begin) << " checked=" << checked
+                        << " type=" << expr.type().pretty());
+  if (
+    expr.type().tag() ==
+    "struct "
+    "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
+    "comparable,"
+    " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>")
+  {
+    DBM_PRINT("TEST%&%& &%&%&%:");
+  }
+
   // Route the derived->base conversion structurally through the nested
   // base-subobject components ("@base@<id>") added by
   // get_base_components_methods, rather than adjusting a byte offset. For a
@@ -4413,8 +4423,7 @@ void clang_c_convertert::convert_derived_to_base(
     // yet; fall back to the plain typecast (handled below).
     if (spec->isVirtual() || !base_decl)
     {
-      // DBM_PRINT("[routed=false] virtual/nodecl");
-      // DBM_PRINT("1");
+      DBM_PRINT("[routed=false] virtual/nodecl");
       routed = false;
       break;
     }
@@ -4423,8 +4432,7 @@ void clang_c_convertert::convert_derived_to_base(
     const symbolt *base_sym = context.find_symbol(base_id);
     if (!base_sym)
     {
-      // DBM_PRINT("[routed=false] no symbol: " << base_id);
-      // DBM_PRINT("2");
+      DBM_PRINT("[routed=false] no symbol: " << base_id);
       routed = false;
       break;
     }
@@ -4435,30 +4443,35 @@ void clang_c_convertert::convert_derived_to_base(
     // legacy flattened layout, so fall back to the plain typecast there.
     const typet cur_struct =
       ns.follow(ptr_mode ? cur.type().subtype() : cur.type());
-    // if (
-    //   cur_struct.tag() ==
-    //     "struct "
-    //     "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
-    //     "comparable,"
-    //     " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>" &&
-    //   !cur_struct.incomplete())
-    // {
-    //   DBM_PRINT("TEST555");
-    // }
+    if (
+      cur_struct.tag() ==
+        "struct "
+        "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
+        "comparable,"
+        " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>" &&
+      !cur_struct.incomplete())
+    {
+      DBM_PRINT("TEST555");
+    }
+    DBM_PRINT(
+      "[d2b] follow: from=" << cur.type().identifier()
+                            << " -> id=" << cur_struct.id()
+                            << " incomplete=" << cur_struct.incomplete());
     if (
       !cur_struct.is_struct() ||
       !to_struct_type(cur_struct).has_component(comp))
     {
-      // if (cur_struct.is_struct())
-      // {
-      //   DBM_PRINT("[nocomp] want=" << comp);
-      //   const struct_typet &st = to_struct_type(cur_struct);
-      //   DBM_PRINT("[nocomp] tag=" << st.tag());
-      //   DBM_PRINT("[nocomp] incomplete=" << st.incomplete());
-      //   DBM_PRINT("[nocomp] ncomponents=" << st.components().size());
-      //   for (const auto &c : st.components())
-      //     DBM_PRINT("[nocomp]   comp=" << c.name());
-      // }
+      if (cur_struct.is_struct())
+      {
+        DBM_PRINT("[nocomp] want=" << comp);
+        const struct_typet &st = to_struct_type(cur_struct);
+        DBM_PRINT("[nocomp] tag=" << st.tag());
+        DBM_PRINT("[nocomp] incomplete=" << st.incomplete());
+        DBM_PRINT("[nocomp] ncomponents=" << st.components().size());
+        for (const auto &c : st.components())
+          DBM_PRINT("[nocomp]   comp=" << c.name());
+      }
+      DBM_PRINT("ROUTED = FALSE 3");
       routed = false;
       break;
     }
