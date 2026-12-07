@@ -2470,7 +2470,7 @@ void migrate_expr(const exprt &expr, expr2tc &new_expr_ref)
   if (expr.id() == irept::id_dereference)
   {
     type = migrate_type(expr.type());
-    expr2tc op0;
+    expr2tc op0;    
     migrate_expr(expr.op0(), op0);
     new_expr_ref = dereference2tc(type, op0);
     return;

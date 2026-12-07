@@ -1,0 +1,55 @@
+[PROGRESS] Generating GOTO Program
+HERE
+TYPE
+pointer
+* subtype : symbol
+    * symbol_name : virtual_table::tag-struct stdexec::__any::__iroot
+* provenance : false
+* ref_kind : none
+SOURCE
+dereference
+* pointer : symbol
+    * name : c:__any.hpp@9168@N@stdexec@N@__any@S@__access@S@__empty_t@F@operator()<#$@N@stdexec@N@__any@S@__interface_base>#@N@stdexec@N@__any@ST>1#T@__iequality_comparable#$@N@stdexec@N@__any@S@__iroot#$@N@stdexec@N@__any@S@__extends>#p0#Vl24#Vl8>#&1S0_#1@__arg::0
+    * renamelev : Level 0
+    * level1_num : 0
+    * level2_num : 0
+    * thread_num : 0
+    * node_num : 0
+    * type : pointer
+      * subtype : symbol
+          * symbol_name : tag-struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+      * provenance : false
+      * ref_kind : lvalue_reference
+* type : struct
+  * members : 
+    0: struct
+      * members : 
+        0: pointer
+          * subtype : symbol
+              * symbol_name : virtual_table::tag-struct stdexec::__any::__iroot
+          * provenance : false
+          * ref_kind : none
+
+      * member_names : 
+        0: tag-struct stdexec::__any::__iroot::@vtable_pointer
+
+      * member_pretty_names : 
+        0: struct stdexec::__any::__iroot@vtable_pointer
+
+      * typename : struct stdexec::__any::__iroot
+      * packed : false
+
+  * member_names : 
+    0: @base@tag-struct stdexec::__any::__iroot
+
+  * member_pretty_names : 
+    0: @base@tag-struct stdexec::__any::__iroot
+
+  * typename : struct stdexec::__any::__interface_base<stdexec::__any::__iequality_comparable, stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>
+  * packed : false
+MEMB
+tag-struct stdexec::__any::__iroot::@vtable_pointer
+esbmc: /home/helpful/.repos/esbmc-dev/src/irep2/irep2_expr.h:1710: member2t::member2t(const type2tc &, const expr2tc &, const irep_idt &): Assertion `struct_union_get_component_number(source->type, memb).has_value() == (type->type_id != type2t::code_id)' failed.
+./test.sh: line 6:  5867 Aborted                    $HOME/.repos/esbmc-dev/build/$ESBMC_VERSION/src/esbmc/esbmc ./bug.cpp -I $INSTALLS/hpx/built-with-clang-24/include/ --no-abstracted-cpp-includes --no-library -fsized-deallocation --std=c++20
+
+Compilation exited abnormally with code 134 at Sun Dec  6 18:54:44, duration 0:08:30
