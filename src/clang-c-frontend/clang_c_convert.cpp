@@ -4443,17 +4443,7 @@ void clang_c_convertert::convert_derived_to_base(
     // legacy flattened layout, so fall back to the plain typecast there.
     const typet cur_struct =
       ns.follow(ptr_mode ? cur.type().subtype() : cur.type());
-    if (
-      cur_struct.tag() ==
-        "struct "
-        "stdexec::__any::__interface_base<stdexec::__any::__iequality_"
-        "comparable,"
-        " stdexec::__any::__iroot, stdexec::__any::__extends<>, 24, 8>" &&
-      !cur_struct.incomplete())
-    {
-      DBM_PRINT("TEST555");
-    }
-    DBM_PRINT(
+   DBM_PRINT(
       "[d2b] follow: from=" << cur.type().identifier()
                             << " -> id=" << cur_struct.id()
                             << " incomplete=" << cur_struct.incomplete());
