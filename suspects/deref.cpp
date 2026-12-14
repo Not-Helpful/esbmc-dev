@@ -1,17 +1,16 @@
-struct Root {
-  virtual bool f() const { return true; }  // declared only here, never overridden
-  virtual int g() { return 0; }            // overridden in Leaf
+struct Root
+{
 };
 
-struct Leaf : Root {
-  int g() override { return 1; }
+struct Leaf : Root
+{
+
 };
 
-int main() {
-  Leaf l;
+int main()
+{
   Root r;
-  int s = 0;
-  int x = l.g();
-  int y = r.g();
-  return s == 0;
+  Leaf l;
+  Root *r_ptr = &l; // Upcasting (DerivedToBase pointer conversion)
+  Root &r_ref = l;  // Upcasting (DerivedToBase reference conversion)
 }
