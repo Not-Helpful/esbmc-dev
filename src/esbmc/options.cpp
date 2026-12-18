@@ -169,6 +169,18 @@ const struct group_opt_templ all_cmd_options[] = {
        "class"),
      "Skip the assertions a CBMC goto-binary tags with this property class "
      "(repeatable), e.g. Kani's reachability_check and cover"},
+    {"report-property-class",
+     boost::program_options::value<std::vector<std::string>>()->value_name(
+       "class"),
+     "Check the assertions a CBMC goto-binary tags with this property class "
+     "(reachability_check, cover or panic, repeatable) and report them apart "
+     "from the verdict, as reachable or satisfiable or not. Implies "
+     "--multi-property"},
+    {"should-panic",
+     NULL,
+     "Verify a Kani #[kani::should_panic] harness: SUCCESSFUL only if an "
+     "assertion of property class panic fails and no other assertion does. "
+     "Implies --report-property-class panic"},
     {"dont-care-about-missing-extensions",
      NULL,
      "Don't crash on unsupported extensions"},
@@ -195,8 +207,9 @@ const struct group_opt_templ all_cmd_options[] = {
      "(int/pointer conversions), treat __builtin_unreachable as a no-op, emit "
      "physical line numbers for witnesses, and avoid malloc/free in the "
      "fopen/fclose models. A program that can start a thread is verified with "
-     "incremental BMC over schedules of at most three context switches, "
-     "without interval analysis or --goto-unwind. Set automatically by the "
+     "incremental BMC, without interval analysis or --goto-unwind: schedules "
+     "of at most three context switches are searched for a violation first, "
+     "then the run continues with no context bound. Set automatically by the "
      "SV-COMP wrapper."},
     /* Read by clang_c_language.cpp, which is built unconditionally, so these
      * must not sit in a frontend-gated group (#7345). */
@@ -229,7 +242,8 @@ const struct group_opt_templ all_cmd_options[] = {
    {
      {"python",
       boost::program_options::value<std::string>()->value_name("path"),
-      "Python interpreter binary to use (searched in $PATH; default: python)"},
+      "Python interpreter binary to use (searched in $PATH; default: python3, "
+      "then python)"},
      {"override-return-annotation",
       NULL,
       "Override return annotation with inferred type"},
@@ -251,6 +265,10 @@ const struct group_opt_templ all_cmd_options[] = {
      {"python-no-fold",
       NULL,
       "Disable NumPy constant folding in the Python frontend"},
+     {"python-all-model-functions",
+      NULL,
+      "Convert every function of an imported operational model (numpy, "
+      "math, ...), not only those the program can reach"},
      {"python-math-ulps",
       boost::program_options::value<int>()->value_name("n"),
       "How many ulps a math or NumPy transcendental function's result may "
@@ -262,6 +280,10 @@ const struct group_opt_templ all_cmd_options[] = {
      {"nondet-str-length",
       boost::program_options::value<int>()->default_value(16)->value_name("nr"),
       "Set maximum length for non-deterministic strings (default is 16)"},
+     {"nondet-collection-size",
+      boost::program_options::value<int>()->value_name("nr"),
+      "Set the size bound of a nondet_list()/nondet_dict() call that gives "
+      "none (default is 8)"},
      {"python-typed-lists",
       NULL,
       "Keep a list whose every element is an int in an int64 array instead of "
@@ -335,16 +357,15 @@ const struct group_opt_templ all_cmd_options[] = {
      NULL,
      "Force to verify every function, even if it's an unreachable "
      "internal/private function"},
-    {"unbound", NULL, "Model external function calls as arbitrary behavior"},
+    {"unbound",
+     NULL,
+     "Model external function calls as arbitrary behavior (default)"},
     {"bound",
      NULL,
-     "Model inter-contract function calls within a bounded system (default)"},
+     "Model inter-contract function calls within a bounded system"},
     {"reentry-check",
      NULL,
-     "Detect reentrancy behavior during contract execution"},
-    {"negating-property",
-     boost::program_options::value<std::string>()->value_name("fname"),
-     "Convert the assert(cond) to assert(!cond)"}}},
+     "Detect reentrancy behavior during contract execution"}}},
 #endif
   {"Architecture",
    {
@@ -478,6 +499,10 @@ const struct group_opt_templ all_cmd_options[] = {
      boost::program_options::value<std::string>(),
      "Redirect all output to a file (no stdout/stderr)"},
     {"goto2c", NULL, "Translate the GOTO program to C"},
+    {"goto2c-structured-loops",
+     NULL,
+     "With --goto2c, print loops and if/else as C statements instead of "
+     "labels and gotos"},
     {"goto2lean",
      NULL,
      "Translate the GOTO program reachable from the entry function to Lean 4 "
@@ -553,6 +578,11 @@ const struct group_opt_templ all_cmd_options[] = {
      NULL,
      "Treat a function-pointer call with no compatible target as unreachable "
      "rather than assuming an external definition may supply one"},
+    {"havoc-undefined-functions",
+     NULL,
+     "Write a nondeterministic value to each non-const object a call to a "
+     "function with no body may reach through its pointer arguments; by "
+     "default such a call writes no memory"},
     {"no-slice", NULL, "Do not remove unused equations"},
     {"multi-fail-fast",
      boost::program_options::value<int>()->value_name("n"),
@@ -589,11 +619,18 @@ const struct group_opt_templ all_cmd_options[] = {
     {"ts-dump",
      NULL,
      "With another --ts option, also print the extracted transition system"},
+    {"ts-btor2",
+     boost::program_options::value<std::string>()->value_name("file"),
+     "Write the transition system to file as BTOR2 and stop"},
     {"ts-bmc", NULL, "Bounded model checking over the transition system"},
-    {"ts-no-fallback",
-     NULL,
-     "Report UNKNOWN instead of falling back when the program is not a "
-     "transition system"},
+    {"ts-pdr", NULL, "IC3/PDR over the transition system"},
+    {"ts-fallback",
+     boost::program_options::value<std::string>()
+       ->default_value("none")
+       ->value_name("none|bmc|bidirectional"),
+     "When the program is not a transition system, or PDR is inconclusive: "
+     "report UNKNOWN (none), run BMC without the inductive step (bmc), or run "
+     "bidirectional k-induction (bidirectional)"},
     {"ts-no-live-filter",
      NULL,
      "Keep every havocked variable as state instead of slicing to the "
@@ -659,6 +696,28 @@ const struct group_opt_templ all_cmd_options[] = {
      "k-induction phase is selected. --check-vacuity applies to the whole run, "
      "so a program with no loop at all can still report UNKNOWN where it "
      "reported SUCCESSFUL; --no-vacuity-check turns it back off"},
+    {"llm-invariants",
+     NULL,
+     "Synthesise loop invariants with a language model: the command given by "
+     "--llm-command proposes invariants for every loop, and the claims they "
+     "fail are fed back to it. Implies --synthesise-loop-invariants, whose "
+     "havoc schema discharges them"},
+    {"llm-command",
+     boost::program_options::value<std::string>()->value_name("cmd"),
+     "Model command for --llm-invariants, run once per query and "
+     "split on spaces; it reads the conversation on stdin and writes its "
+     "answer to stdout, e.g. 'ollama run qwen2.5-coder'"},
+    {"llm-timeout",
+     boost::program_options::value<int>()->default_value(120)->value_name("s"),
+     "Seconds each model query may take"},
+    {"llm-max-rounds",
+     boost::program_options::value<int>()->default_value(3)->value_name("nr"),
+     "Model queries --llm-invariants makes before the "
+     "invariants found so far are kept, and --llm-pdr-cti makes in a run"},
+    {"llm-pdr-cti",
+     NULL,
+     "Under --ts-pdr, ask the --llm-command model for lemmas when PDR keeps "
+     "finding counterexamples to induction; only inductive ones are kept"},
     {"loop-frame-rule",
      NULL,
      "Enable frame rule for loop invariant checking "
@@ -674,7 +733,29 @@ const struct group_opt_templ all_cmd_options[] = {
      NULL,
      "Disable the vacuity probe (overrides default-on behavior)."}}},
   {"Concurrency and Scheduling",
-   {{"schedule", NULL, "Use schedule recording approach"},
+   {{"schedule",
+     NULL,
+     "Encode every interleaving in one formula; it grows exponentially with "
+     "--context-bound and gets no partial-order reduction"},
+    {"partial-order",
+     NULL,
+     "Encode concurrency as one formula that orders shared accesses, with no "
+     "context bound (prototype: accepts globals of scalar or array type, and "
+     "verifies no assumptions yet)"},
+    {"rounds",
+     boost::program_options::value<int>()->value_name("K"),
+     "With --partial-order, check only the executions in which the threads "
+     "take turns, in thread-number order, for at most K rounds"},
+    {"infer-rounds",
+     NULL,
+     "With --partial-order, check the executions in which the threads take "
+     "turns as --rounds does, with as many rounds as every execution of the "
+     "unwound program needs"},
+    {"spin-loop-reduction",
+     NULL,
+     "With --partial-order, drop each loop iteration that writes no shared "
+     "global and leaves the loop's locals unchanged, so a wait loop needs no "
+     "unwinding beyond its productive iterations"},
     {"context-bound",
      boost::program_options::value<int>()->default_value(-1)->value_name("nr"),
      "Limit number of context switches for each thread"},
@@ -712,6 +793,10 @@ const struct group_opt_templ all_cmd_options[] = {
    {{"list-solvers", NULL, "List available solvers and exit"},
     {"boolector", NULL, "Use Boolector"},
     {"z3", NULL, "Use Z3"},
+    {"z3-opt",
+     boost::program_options::value<std::vector<std::string>>()->value_name(
+       "name=value"),
+     "Set a Z3 solver parameter, e.g. relevancy=2 (repeatable)"},
     {"z3-debug", NULL, "Extracts Z3 dump and SMT2 formula"},
     {"z3-debug-dump-file",
      boost::program_options::value<std::string>()->value_name("z3.log"),
@@ -767,6 +852,11 @@ const struct group_opt_templ all_cmd_options[] = {
     {"parallel-solving",
      NULL,
      "Solve each VCC in parallel (this activates --multi-property)"},
+    {"parallel-solving-threads",
+     boost::program_options::value<int>()->value_name("n"),
+     "Solve at most n VCCs at once under --parallel-solving (default: one "
+     "per available CPU); each holds its own solver, so fewer threads use "
+     "less memory"},
     {"no-symmetry-breaking",
      NULL,
      "Disable recognising running max/min folds (e.g. over an uninitialised "
@@ -806,7 +896,9 @@ const struct group_opt_templ all_cmd_options[] = {
      "Disable return value optimization to compute the stack size"}}},
 
   {"Incremental SMT",
-   {{"smt-during-symex", NULL, "Enable incremental SMT solving"},
+   {{"smt-during-symex",
+     NULL,
+     "Enable incremental SMT solving (needs one of the options below)"},
     {"smt-thread-guard",
      NULL,
      "Check the thread guard during thread exploration"},
@@ -910,6 +1002,12 @@ const struct group_opt_templ all_cmd_options[] = {
      NULL,
      "Enable data races check and only focus on race checks to reduce "
      "thread interleaving"},
+    {"static-race-check",
+     NULL,
+     "Decide data-race freedom on the GOTO program, before any unwinding, "
+     "print the answer and exit (status 0: no data race, 2: unknown); it "
+     "answers no data race only when it can prove it, for executions free "
+     "of out-of-bounds accesses, and unknown otherwise"},
     {"lock-order-check", NULL, "Enable for lock acquisition ordering check"},
     {"atomicity-check", NULL, "Enable atomicity check at visible assignments"},
     {"uninitialised-vars-check",
@@ -982,7 +1080,8 @@ const struct group_opt_templ all_cmd_options[] = {
      "normal verification run rather than instead of one"},
     {"conv-assert-to-assume",
      NULL,
-     "Convert assertions for bounds and pointer checks into assumptions"},
+     "Convert assertions for bounds, pointer and uninitialised-variable checks "
+     "into assumptions"},
     {"unknown-method-args-check",
      NULL,
      "Check pointer type arguments passed to the unknown function call"}}},
@@ -1123,6 +1222,9 @@ const struct group_opt_templ all_cmd_options[] = {
      {"cov-report-json",
       NULL,
       "Output coverage report as JSON file (cov-report.json)"},
+     {"negating-property",
+      boost::program_options::value<std::string>()->value_name("fname"),
+      "Convert the assert(cond) to assert(!cond)"},
    }},
   {"Miscellaneous options",
    {{"memlimit",
@@ -1130,6 +1232,7 @@ const struct group_opt_templ all_cmd_options[] = {
      "Configure memory limit, of form \"100m\" or \"2g\"; without suffix the "
      "default unit is 'm'"},
     {"memstats", NULL, "Print memory usage statistics"},
+    {"statistics", NULL, "Print statistics about the verification run"},
     {"timeout",
      boost::program_options::value<std::string>()->value_name("t"),
      "Configure time limit, integer followed by {s,m,h}"},
@@ -1151,8 +1254,12 @@ const struct group_opt_templ all_cmd_options[] = {
      "variable of its own, so that writing a field does not copy the struct"},
     {"field-sensitive-ssa",
      NULL,
-     "Experimental: give each field of a local struct whose address is never "
-     "taken its own SSA name in symex (single-threaded programs only)"},
+     "Give each field of a struct object that pointers reach only as a whole "
+     "or through one member its own SSA name in symex (single-threaded "
+     "programs only; on by default)"},
+    {"no-field-sensitive-ssa",
+     NULL,
+     "Keep every struct object a single SSA variable in symex"},
     {"gcse",
      NULL,
      "Adds intermediate variables to precompute common sub-expressions between "
@@ -1204,12 +1311,9 @@ const struct group_opt_templ all_cmd_options[] = {
      "bypass and the --no-irep2-bodies escape hatch have been removed."},
     {"no-irep2-native-body",
      NULL,
-     "Convert function bodies through the whole-body legacy round-trip "
-     "instead of the IREP2-native goto_convert (esbmc/esbmc#4715). The native "
-     "path consumes code_*2t directly and inherits the statement location "
-     "onto value operands at consumption; a body containing an unsupported "
-     "construct falls back to the round-trip either way, so this is a "
-     "diagnostic escape hatch, not a semantic switch."}}},
+     "Deprecated no-op (accepted for backward compatibility). Function "
+     "bodies are always converted by the IREP2-native goto_convert; the "
+     "whole-body legacy fallback has been removed (esbmc/esbmc#4715)."}}},
   {"end", {{"", NULL, "End of options"}}},
   {"Hidden Options",
    {{"depth", boost::program_options::value<int>(), "Instruction"},

@@ -5,12 +5,14 @@
 #include <goto-symex/trace/printf_formatter.h>
 #include <goto-symex/witness/witnesses.h>
 
+#include <optional>
 #include <regex>
 #include <unordered_map>
 #include <langapi/language_util.h>
 #include <langapi/languages.h>
 #include <util/arith/arith_tools.h>
 #include <util/base/cwe_mapping.h>
+#include <util/base/filesystem.h>
 #include <util/irep/std_types.h>
 #include <util/symtab/namespace.h>
 #include <ostream>
@@ -168,78 +170,6 @@ void counterexample_value(
     }
 
     out << "\n";
-  }
-}
-
-void show_goto_trace_gui(
-  std::ostream &out,
-  const namespacet &ns,
-  const goto_tracet &goto_trace)
-{
-  locationt previous_location;
-
-  for (const auto &step : goto_trace.steps)
-  {
-    const locationt &location = step.pc->location;
-
-    if ((step.type == symex_targett::ASSERT) && !step.guard)
-    {
-      out << "FAILED"
-          << "\n"
-          << step.comment << "\n" // value
-          << "\n"                 // PC
-          << location.file() << "\n"
-          << location.line() << "\n"
-          << location.column() << "\n";
-    }
-    else if (step.type == symex_targett::ASSIGNMENT)
-    {
-      irep_idt identifier;
-
-      if (!is_nil_expr(step.original_lhs))
-        identifier = to_symbol2t(step.original_lhs).get_symbol_name();
-      else
-        identifier = to_symbol2t(step.lhs).get_symbol_name();
-
-      std::string value_string = from_expr(ns, identifier, step.value);
-
-      const symbolt *symbol = ns.lookup(identifier);
-      irep_idt base_name;
-      if (symbol)
-        base_name = symbol->name;
-
-      out << "TRACE"
-          << "\n";
-
-      out << identifier << "," << base_name << ","
-          << get_type_id(step.value->type) << "," << value_string << "\n"
-          << step.step_nr << "\n"
-          << step.pc->location.file() << "\n"
-          << step.pc->location.line() << "\n"
-          << step.pc->location.column() << "\n";
-    }
-    else if (location != previous_location)
-    {
-      // just the location
-
-      if (!location.file().empty())
-      {
-        out << "TRACE"
-            << "\n";
-
-        out << "," // identifier
-            << "," // base_name
-            << "," // type
-            << ""
-            << "\n" // value
-            << step.step_nr << "\n"
-            << location.file() << "\n"
-            << location.line() << "\n"
-            << location.column() << "\n";
-      }
-    }
-
-    previous_location = location;
   }
 }
 
@@ -586,8 +516,9 @@ static goto_programt::const_targett resume_point(
     return body.instructions.begin();
   const goto_programt::const_targett pc = last->pc;
   if (last->type == symex_targett::BREANCHING && pc->is_goto())
-    return last->guard != pc->flipped_guard ? pc->targets.front()
-                                            : std::next(pc);
+    return last->guard != pc->flipped_guard
+             ? goto_programt::const_targett(pc->targets.front())
+             : std::next(pc);
   return pc->is_goto() || pc->is_return() || pc->is_end_function()
            ? pc
            : std::next(pc);
@@ -1109,6 +1040,28 @@ static void show_function_call_trace(
   }
 }
 
+/// The innermost call outside the operational models that led to @p step,
+/// when @p step itself lies inside a model: the user can fix only that call
+/// (#11264).
+static std::optional<locationt>
+model_violation_call_site(const goto_trace_stept &step)
+{
+  if (!file_operations::is_model_source(
+        step.pc->location.get_file().as_string()))
+    return std::nullopt;
+  for (const auto &frame : step.stack_trace)
+  {
+    if (frame.src == nullptr)
+      continue;
+    const locationt &call = frame.src->pc->location;
+    if (
+      call.is_not_nil() &&
+      !file_operations::is_model_source(call.get_file().as_string()))
+      return call;
+  }
+  return std::nullopt;
+}
+
 static void show_failed_property(
   std::ostream &out,
   const namespacet &ns,
@@ -1128,6 +1081,8 @@ static void show_failed_property(
     }
     else
       out << "  " << step.pc->location << "\n";
+    if (const auto call = model_violation_call_site(step))
+      out << "  called from " << *call << "\n";
   }
   if (config.options.get_bool_option("show-stacktrace"))
   {

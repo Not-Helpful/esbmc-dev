@@ -5,6 +5,7 @@
 #include <goto-programs/goto_loops.h>
 #include <goto-programs/loopst.h>
 #include <goto-programs/remove_no_op.h>
+#include <goto-programs/write_footprint.h>
 #include <irep2/irep2_expr.h>
 #include <irep2/irep2_guard.h>
 #include <pointer-analysis/andersen.h>
@@ -447,7 +448,8 @@ std::vector<expr2tc> ordered(const loopst::loop_varst &vars)
 
 /// What the inductive step havocs for the modified variables of \p loop: a
 /// symbol the loop writes only through member chains is replaced by them.
-std::vector<expr2tc> havoc_targets(const loopst &loop)
+std::vector<expr2tc>
+havoc_targets(const loopst &loop, const write_footprintt &footprint)
 {
   std::vector<expr2tc> targets;
   for (const expr2tc &var : ordered(loop.get_modified_loop_vars()))
@@ -455,7 +457,10 @@ std::vector<expr2tc> havoc_targets(const loopst &loop)
     const loopst::loop_varst *partial = loop.partial_writes(var);
     if (!partial)
     {
-      targets.push_back(var);
+      if (const auto *fields = footprint.partial_writes(var))
+        targets.insert(targets.end(), fields->begin(), fields->end());
+      else
+        targets.push_back(var);
       continue;
     }
     const std::vector<expr2tc> chains = ordered(*partial);
@@ -478,18 +483,6 @@ struct havocst
   pinst pins;
 };
 
-/// The intrinsic symex runs to havoc whole every object a pointer may reach.
-expr2tc havoc_object_function()
-{
-  return symbol2tc(
-    code_type2tc(
-      std::vector<type2tc>{pointer_type2tc(get_empty_type())},
-      get_empty_type(),
-      std::vector<irep_idt>{"ptr"},
-      false),
-    "c:@F@__ESBMC_havoc_object");
-}
-
 /// With \p flag, each havoc takes effect only where \p flag holds.
 void add_havoc_assigns(
   goto_programt &dest,
@@ -499,6 +492,15 @@ void add_havoc_assigns(
 {
   const type2tc void_ptr = pointer_type2tc(get_empty_type());
   const expr2tc havoc_object = havoc_object_function();
+  // A call cannot be guarded by an if2t, so jump over the object havocs.
+  goto_programt::targett skip_objects = dest.instructions.end();
+  if (!is_nil_expr(flag) && !havocs.through.empty())
+  {
+    skip_objects = dest.add_instruction(GOTO);
+    skip_objects->inductive_step_instruction = true;
+    skip_objects->guard = not2tc(flag);
+    skip_objects->location = location;
+  }
   // Ahead of the assignments, which interval analysis reads back from the
   // loop head.
   for (const expr2tc &ptr : havocs.through)
@@ -510,6 +512,13 @@ void add_havoc_assigns(
       havoc_object,
       std::vector<expr2tc>{typecast2tc(void_ptr, ptr)});
     t->location = location;
+  }
+  if (skip_objects != dest.instructions.end())
+  {
+    goto_programt::targett t = dest.add_instruction(SKIP);
+    t->inductive_step_instruction = true;
+    t->location = location;
+    skip_objects->targets.push_back(t);
   }
 
   const auto add = [&](const expr2tc &lhs, const expr2tc &rhs) {
@@ -632,6 +641,14 @@ struct entry_flagst
 {
   /// Where the flags go; null when every loop is assumed to be entered.
   contextt *context;
+  /// Each flagged loop's head and its flag, when the caller wants them; only
+  /// library helpers' loops are flagged then.
+  loop_entry_flagst *entered;
+
+  bool flags(const goto_functiont &function) const
+  {
+    return context && (!entered || function.body.hide);
+  }
   symbol_generator names{"c:@__ESBMC_kind_entry$"};
 
   expr2tc fresh()
@@ -855,9 +872,7 @@ void transform_loop(
   // call.
   marked_branchst cache;
   guardst guards;
-  // havoc_object cannot be made conditional, so a loop that writes through a
-  // pointer gets no flag.
-  const bool can_flag = entry_flags.context && havocs.through.empty();
+  const bool can_flag = entry_flags.flags(goto_function);
   const head_conditionst at_head = head_guards(
     goto_function.body, loop_head, loop_exit, address_taken, can_flag);
   get_entry_cond_rec(loop_head, loop_exit, at_head, guards, cache);
@@ -886,12 +901,14 @@ void transform_loop(
   // The first head sees the state before the loop, so an invariant that holds
   // there holds at every head. A jump into the body starts elsewhere.
   std::vector<std::pair<expr2tc, expr2tc>> held;
-  if (entry_flags.context && entry_jumps.empty())
+  if (entry_flags.flags(goto_function) && entry_jumps.empty())
     for (const expr2tc &invariant : at_head.invariants)
       held.emplace_back(entry_flags.fresh(), invariant);
 
   // Create the nondet assignments on the beginning of the loop
   make_nondet_assign(goto_function, loop_head, havocs, flag, entry, held);
+  if (entry_flags.entered && !is_nil_expr(flag))
+    (*entry_flags.entered)[&*loop_head] = flag;
 
   // Assume the loop entry condition before going into the loop
   assume_loop_entry_cond_before_loop(
@@ -978,21 +995,145 @@ bool allocates(const expr2tc &code, bool heap_only = false)
   return found;
 }
 
+/// Whether an expression has no side effect but a nondet value.
+bool only_nondet_effects(const expr2tc &e)
+{
+  bool pure = true;
+  for_each_subexpr(e, [&pure](const expr2tc &sub) {
+    pure &= !is_sideeffect2t(sub) ||
+            to_sideeffect2t(sub).kind == sideeffect2t::allockind::nondet;
+  });
+  return pure;
+}
+
+/// Whether \p lvalue is a part of a variable goto_loopst tracks or one
+/// declared in the scanned range.
+bool writes_tracked_variable(
+  expr2tc lvalue,
+  const std::unordered_set<irep_idt, irep_id_hash> &declared)
+{
+  while (is_index2t(lvalue) || is_member2t(lvalue))
+    lvalue = is_index2t(lvalue) ? to_index2t(lvalue).source_value
+                                : to_member2t(lvalue).source_value;
+  return check_var_name(lvalue) ||
+         (is_symbol2t(lvalue) && declared.count(to_symbol2t(lvalue).thename));
+}
+
+/// Whether every path through \p body stops at an ASSUME(false) before its end,
+/// as in the library models of abort() and exit().
+bool never_returns(const goto_programt &body)
+{
+  std::unordered_set<const goto_programt::instructiont *> seen;
+  std::vector<goto_programt::const_targett> work{body.instructions.begin()};
+  while (!work.empty())
+  {
+    const goto_programt::const_targett it = work.back();
+    work.pop_back();
+    if (!seen.insert(&*it).second || (it->is_assume() && is_false(it->guard)))
+      continue;
+    if (it->is_end_function())
+      return false;
+    goto_programt::const_targetst next;
+    body.get_successors(it, next);
+    work.insert(work.end(), next.begin(), next.end());
+  }
+  return true;
+}
+
+/// Whether the instructions in [\p it, \p end], and every function they call,
+/// change only variables goto_loopst records as modified: no write through a
+/// pointer or to a model variable, no allocation or free, no intrinsic.
+bool changes_only_tracked_variables(
+  const goto_functionst &goto_functions,
+  goto_programt::const_targett it,
+  goto_programt::const_targett end,
+  std::unordered_set<irep_idt, irep_id_hash> &visited)
+{
+  std::unordered_set<irep_idt, irep_id_hash> declared;
+  for (;; ++it)
+  {
+    switch (it->type)
+    {
+    case DECL:
+      declared.insert(to_code_decl2t(it->code).value);
+      break;
+    case GOTO:
+    case ASSUME:
+    case ASSERT:
+    case SKIP:
+    case LOCATION:
+    case DEAD:
+    case END_FUNCTION:
+      break;
+    case RETURN:
+      if (!only_nondet_effects(it->code))
+        return false;
+      break;
+    case ASSIGN:
+    {
+      const code_assign2t &assign = to_code_assign2t(it->code);
+      if (
+        !writes_tracked_variable(assign.target, declared) ||
+        !only_nondet_effects(assign.source))
+        return false;
+      break;
+    }
+    case FUNCTION_CALL:
+    {
+      const code_function_call2t &call = to_code_function_call2t(it->code);
+      if (
+        !is_symbol2t(call.function) ||
+        (!is_nil_expr(call.ret) &&
+         !writes_tracked_variable(call.ret, declared)) ||
+        !std::all_of(
+          call.operands.begin(), call.operands.end(), only_nondet_effects))
+        return false;
+      const irep_idt &name = to_symbol2t(call.function).thename;
+      const auto callee = goto_functions.function_map.find(name);
+      if (
+        callee == goto_functions.function_map.end() ||
+        !callee->second.body_available)
+        return false;
+      const goto_programt &body = callee->second.body;
+      // The path ends in the callee, as in abort(), so its writes reach no
+      // later state.
+      if (never_returns(body))
+        break;
+      if (
+        visited.insert(name).second && !changes_only_tracked_variables(
+                                         goto_functions,
+                                         body.instructions.begin(),
+                                         std::prev(body.instructions.end()),
+                                         visited))
+        return false;
+      break;
+    }
+    default:
+      return false;
+    }
+    if (it == end)
+      return true;
+  }
+}
+
 /// Whether a value of \p type can hold a data address. CIL computes field
 /// addresses in integers, `(unsigned long)p + off`, so a pointer-wide integer
-/// can.
-bool carries_address(const type2tc &type)
+/// can, unless \p wide_integers is unset.
+bool carries_address(const type2tc &type, bool wide_integers = true)
 {
   if (is_pointer_type(type))
     return !is_code_type(to_pointer_type(type).subtype);
   if (is_bv_type(type))
-    return type->get_width() >= config.ansi_c.pointer_width();
+    return wide_integers && type->get_width() >= config.ansi_c.pointer_width();
   if (is_array_type(type))
-    return carries_address(to_array_type(type).subtype);
+    return carries_address(to_array_type(type).subtype, wide_integers);
   if (is_struct_type(type) || is_union_type(type))
   {
     const std::vector<type2tc> members = struct_union_members(type);
-    return std::any_of(members.begin(), members.end(), carries_address);
+    return std::any_of(
+      members.begin(), members.end(), [wide_integers](const type2tc &m) {
+        return carries_address(m, wide_integers);
+      });
   }
   return is_symbol_type(type);
 }
@@ -1010,6 +1151,11 @@ public:
   /// some loop: one of its own function, or one that calls it.
   bool in_loop(const irep_idt &function, unsigned location) const;
 
+  bool called_from_loop(const irep_idt &function) const
+  {
+    return called_in_loop.count(function) != 0;
+  }
+
   /// Whether it is inside a loop of \p function itself.
   bool in_own_loop(const irep_idt &function, unsigned location) const
   {
@@ -1017,29 +1163,19 @@ public:
   }
 
 private:
-  /// Location numbers from a loop head to its back edge.
-  struct ranget
-  {
-    unsigned head;
-    unsigned back;
-
-    bool contains(unsigned location) const
-    {
-      return head <= location && location <= back;
-    }
-  };
-
-  /// A body's loops and direct calls, by location number.
+  /// A body's loops (see loop_members) and direct calls, by location number.
   struct shapet
   {
-    std::vector<ranget> loops;
+    std::vector<std::unordered_set<unsigned>> loops;
     std::vector<std::pair<unsigned, irep_idt>> calls;
 
     bool in_loop(unsigned location) const
     {
       return std::any_of(
-        loops.begin(), loops.end(), [location](const ranget &l) {
-          return l.contains(location);
+        loops.begin(),
+        loops.end(),
+        [location](const std::unordered_set<unsigned> &loop) {
+          return loop.count(location) != 0;
         });
     }
   };
@@ -1060,19 +1196,26 @@ loop_shapest::loop_shapest(const goto_functionst &goto_functions)
     if (!it->second.body_available)
       continue;
     shapet &shape = shapes[it->first];
-    for (const instructiont &instr : it->second.body.instructions)
+    const goto_programt &body = it->second.body;
+    for (auto instr = body.instructions.begin();
+         instr != body.instructions.end();
+         ++instr)
     {
-      const unsigned loc = instr.location_number;
-      if (instr.is_goto())
-        for (const auto &target : instr.targets)
+      const unsigned loc = instr->location_number;
+      if (instr->is_goto())
+        for (const auto &target : instr->targets)
           if (target->location_number <= loc)
-            shape.loops.push_back({target->location_number, loc});
+          {
+            std::unordered_set<unsigned> &loop = shape.loops.emplace_back();
+            for (const instructiont *member : loop_members(body, target, instr))
+              loop.insert(member->location_number);
+          }
       if (
-        instr.is_function_call() &&
-        is_symbol2t(to_code_function_call2t(instr.code).function))
+        instr->is_function_call() &&
+        is_symbol2t(to_code_function_call2t(instr->code).function))
       {
         const irep_idt &callee =
-          to_symbol2t(to_code_function_call2t(instr.code).function).thename;
+          to_symbol2t(to_code_function_call2t(instr->code).function).thename;
         shape.calls.emplace_back(loc, callee);
       }
     }
@@ -1106,8 +1249,7 @@ loop_shapest::reached_from(std::vector<irep_idt> functions) const
 
 bool loop_shapest::in_loop(const irep_idt &function, unsigned location) const
 {
-  return called_in_loop.count(function) != 0 ||
-         shapes.at(function).in_loop(location);
+  return called_from_loop(function) || in_own_loop(function, location);
 }
 
 /// What a pointer the loop writes through is computed from: the pointers in
@@ -1122,6 +1264,9 @@ struct rootst
   loopst::loop_varst objects;
   /// Whether it is, in part, an object allocated in the iteration.
   bool allocated = false;
+  /// Whether it may, in part, reach no object symex resolves: it is
+  /// unconstrained, or made from an integer that holds no address.
+  bool unresolved = false;
 
   bool empty() const
   {
@@ -1134,6 +1279,7 @@ struct rootst
     read_before.insert(other.read_before.begin(), other.read_before.end());
     objects.insert(other.objects.begin(), other.objects.end());
     allocated |= other.allocated;
+    unresolved |= other.unresolved;
   }
 };
 
@@ -1176,7 +1322,8 @@ public:
   derivationst(
     const goto_functionst &goto_functions,
     const loop_shapest &shapes,
-    std::unordered_set<irep_idt, irep_id_hash> unsettled);
+    std::unordered_set<irep_idt, irep_id_hash> unsettled,
+    const contextt *context);
 
   /// Whether an integer variable or load may hold no address, by the
   /// points-to sets.
@@ -1224,6 +1371,29 @@ public:
     return it != owner.end() && it->second != function;
   }
 
+  std::vector<expr2tc> pointer_sources(const expr2tc &symbol) const
+  {
+    const irep_idt &name = to_symbol2t(symbol).thename;
+    const auto it = defs.find(name);
+    if (
+      it == defs.end() || pointer_address_taken.count(name) ||
+      (!owner.count(name) && looped.count(name)))
+      return {};
+    std::vector<expr2tc> values;
+    for (const deft &d : it->second)
+    {
+      if (is_nil_expr(d.value) || d.in_own_loop)
+        return {};
+      if (
+        d.argument_source &&
+        !pointer_address_taken.count(to_symbol2t(d.value).thename))
+        values.push_back(*d.argument_source);
+      else
+        values.push_back(d.value);
+    }
+    return values;
+  }
+
 private:
   /// An assignment to a symbol: a value, the result of a call to \p callee,
   /// or neither, for a write to part of the symbol or a call through a
@@ -1234,6 +1404,8 @@ private:
     irep_idt callee;
     unsigned location;
     bool in_own_loop = false;
+    // Borrowed from the preceding GOTO assignment, only for write footprints.
+    const expr2tc *argument_source = nullptr;
   };
 
   struct tracedt
@@ -1285,9 +1457,11 @@ private:
   void record(
     const goto_functionst &goto_functions,
     const irep_idt &function,
-    const instructiont &instr,
+    goto_programt::const_targett it,
+    goto_programt::const_targett begin,
     bool in_loop,
-    bool in_own_loop);
+    bool in_own_loop,
+    const contextt *context);
 
   bool query(
     const irep_idt &function,
@@ -1337,6 +1511,7 @@ private:
   /// do to a local: every call declares it afresh.
   std::unordered_set<irep_idt, irep_id_hash> looped_here;
   std::unordered_set<irep_idt, irep_id_hash> unsettled;
+  std::unordered_set<irep_idt, irep_id_hash> pointer_address_taken;
 };
 
 void derivationst::define(
@@ -1378,13 +1553,43 @@ void derivationst::define(
     looped_here.insert(name);
 }
 
+const code_assign2t *local_pointer_copy(
+  goto_programt::const_targett call,
+  goto_programt::const_targett begin,
+  const contextt *context)
+{
+  if (!context || call->is_target() || call == begin)
+    return nullptr;
+  const auto previous = std::prev(call);
+  if (!previous->is_assign())
+    return nullptr;
+  const auto &copy = to_code_assign2t(previous->code);
+  if (
+    !is_symbol2t(copy.target) || !is_symbol2t(copy.source) ||
+    !is_pointer_type(copy.target->type) ||
+    copy.target->type != copy.source->type)
+    return nullptr;
+  const auto *local = context->find_symbol(to_symbol2t(copy.target).thename);
+  const auto *source = context->find_symbol(to_symbol2t(copy.source).thename);
+  if (
+    !local || local->static_lifetime || local->get_type().cmt_volatile() ||
+    !source || source->get_type().cmt_volatile())
+    return nullptr;
+  return &copy;
+}
+
 void derivationst::record(
   const goto_functionst &goto_functions,
   const irep_idt &function,
-  const instructiont &instr,
+  goto_programt::const_targett it,
+  goto_programt::const_targett begin,
   bool in_loop,
-  bool in_own_loop)
+  bool in_own_loop,
+  const contextt *context)
 {
+  const instructiont &instr = *it;
+  get_address_taken(instr.code, pointer_address_taken);
+  get_address_taken(instr.guard, pointer_address_taken);
   if (instr.is_decl())
   {
     const code_decl2t &decl = to_code_decl2t(instr.code);
@@ -1417,15 +1622,23 @@ void derivationst::record(
       !is_code_type(callee->second.type))
       return;
     const auto &names = to_code_type(callee->second.type).argument_names;
+    const auto *copy = local_pointer_copy(it, begin, context);
     for (size_t i = 0; i < std::min(names.size(), call.operands.size()); ++i)
-      defs[names[i]].push_back({call.operands[i], {}, instr.location_number});
+    {
+      const expr2tc &arg = call.operands[i];
+      auto &def =
+        defs[names[i]].emplace_back(arg, irep_idt{}, instr.location_number);
+      if (copy && copy->target == arg)
+        def.argument_source = &copy->source;
+    }
   }
 }
 
 derivationst::derivationst(
   const goto_functionst &goto_functions,
   const loop_shapest &shapes,
-  std::unordered_set<irep_idt, irep_id_hash> unsettled)
+  std::unordered_set<irep_idt, irep_id_hash> unsettled,
+  const contextt *context)
   : unsettled(std::move(unsettled))
 {
   forall_goto_functions (it, goto_functions)
@@ -1435,13 +1648,26 @@ derivationst::derivationst(
     if (is_code_type(it->second.type))
       for (const irep_idt &arg : to_code_type(it->second.type).argument_names)
         owner.emplace(arg, it->first);
-    for (const instructiont &instr : it->second.body.instructions)
+    const bool caller_in_loop = shapes.called_from_loop(it->first);
+    const auto &body = it->second.body.instructions;
+    for (auto pc = body.begin(); pc != body.end(); ++pc)
+    {
+      const bool defines_symbol =
+        pc->is_assign() ||
+        (pc->is_decl() && !is_nil_expr(to_code_decl2t(pc->code).init)) ||
+        (pc->is_function_call() &&
+         !is_nil_expr(to_code_function_call2t(pc->code).ret));
+      const bool own =
+        defines_symbol && shapes.in_own_loop(it->first, pc->location_number);
       record(
         goto_functions,
         it->first,
-        instr,
-        shapes.in_loop(it->first, instr.location_number),
-        shapes.in_own_loop(it->first, instr.location_number));
+        pc,
+        body.begin(),
+        caller_in_loop || own,
+        own,
+        context);
+    }
   }
 }
 
@@ -1701,7 +1927,17 @@ bool derivationst::trace(queryt &q, const expr2tc &value) const
   if (is_symbol2t(value))
     return trace_symbol(q, value);
   if (is_typecast2t(value))
-    return trace(q, to_typecast2t(value).from);
+  {
+    const expr2tc &from = to_typecast2t(value).from;
+    rootst roots;
+    queryt sub = q.sub(roots);
+    const bool traced = trace(sub, from);
+    roots.unresolved |=
+      is_pointer_type(value) && !is_pointer_type(from) && roots.empty() &&
+      !(is_constant_int2t(from) && to_constant_int2t(from).value.is_zero());
+    q.out.merge(roots);
+    return traced;
+  }
   if (is_address_of2t(value))
     return trace_address(q, to_address_of2t(value).ptr_obj);
   if (is_sideeffect2t(value))
@@ -1709,7 +1945,10 @@ bool derivationst::trace(queryt &q, const expr2tc &value) const
     // An unconstrained pointer reaches no object symex resolves. An object
     // allocated before the loop is one the step has to havoc.
     if (!allocates(value))
+    {
+      q.out.unresolved = true;
       return to_sideeffect2t(value).kind == sideeffect2t::allockind::nondet;
+    }
     if (q.outside)
       return false;
     q.out.allocated = true;
@@ -1899,8 +2138,11 @@ bool derivationst::trace_def(queryt &q, const deft &def) const
   // A function without a body returns a nondet value, unless symex runs it.
   const auto it = returns.find(def.callee);
   if (it == returns.end())
+  {
+    q.out.unresolved = true;
     return !has_prefix(def.callee.as_string(), "c:@F@__ESBMC") &&
            !has_prefix(def.callee.as_string(), "c:@F@__builtin");
+  }
   return trace_once(q, def.callee, false, [&](queryt &sub) {
     return std::all_of(
       it->second.begin(), it->second.end(), [&](const expr2tc &value) {
@@ -2168,9 +2410,14 @@ struct loop_writest
   const goto_programt &body;
   andersent &points_to;
   const derivationst &derivations;
-  /// Whether symex drops a write through a pointer it cannot resolve, which
-  /// tracing a pointer to what it derives from relies on.
+  const write_footprintt &footprint;
+  /// Whether symex drops a write through a pointer it cannot resolve, which a
+  /// trace to an allocation or to an unresolved value relies on.
   bool drops_unresolved;
+  /// Whether a trace to roots symex resolves covers a write. With pointer
+  /// checks on it does not once a loop may free: the step keeps no record of
+  /// what earlier iterations freed, and would find the pointer valid.
+  bool derives;
   const std::unordered_set<irep_idt, irep_id_hash> &address_taken;
   const iterationt &iteration;
   /// Whether an uncovered write here disables the inductive step.
@@ -2246,16 +2493,32 @@ bool cover_write(const loop_writest &w, const expr2tc &ptr, covert &cover)
 {
   const targetst t = targets_of(w.points_to, w.loop, ptr);
   rootst roots;
-  const bool derived =
-    w.drops_unresolved &&
-    w.derivations.roots(
-      w.function, w.address_taken, w.iteration, w.addressless(), ptr, roots) &&
-    std::none_of(
+  const char *underived = "";
+  if (!w.derives)
+    underived = "a loop may free memory, and pointer checks are on";
+  else if (!w.derivations.roots(
+             w.function,
+             w.address_taken,
+             w.iteration,
+             w.addressless(),
+             ptr,
+             roots))
+    underived = "no root at the head";
+  else if (
+    std::any_of(
       roots.read_before.begin(),
       roots.read_before.end(),
       [&w](const expr2tc &root) {
         return dead_at_head(w, to_symbol2t(root).thename);
-      });
+      }))
+    underived = "a root is dead at the head";
+  else if (!w.drops_unresolved && (roots.allocated || roots.unresolved))
+    underived = roots.allocated
+                  ? "it may reach an object the iteration allocates, and "
+                    "pointer or leak checks are on"
+                  : "it may reach an object symex cannot resolve, and pointer "
+                    "or leak checks are on";
+  const bool derived = !*underived;
   // An unconstrained pointer writes no named object: symex sends such a write
   // to an invalid object. An empty set is different — no constraint reached
   // the pointer, so the analysis knows nothing about it.
@@ -2265,13 +2528,14 @@ bool cover_write(const loop_writest &w, const expr2tc &ptr, covert &cover)
     if (messaget::state.target("k-induction", VerbosityLevel::Debug))
       log_debug(
         "k-induction",
-        "cannot name what {} may point to at {}: {}{}",
+        "cannot name what {} may point to at {}: {}{}; underived: {}",
         ptr->pretty(0),
         w.loop.get_original_loop_head()->location.as_string(),
         t.anything ? "anything"
         : t.heap   ? "heap"
                    : "nothing",
-        w.decides ? "" : " (does not decide the step)");
+        w.decides ? "" : " (does not decide the step)",
+        underived);
     return false;
   }
 
@@ -2355,7 +2619,7 @@ bool havoc_written_objects(const loop_writest &w, loopst::loop_varst &through)
            w.derivations.assigned_in_loop(name) || names(cover.objects, name) ||
            names(clobbered, name) ||
            (cover.anything && w.address_taken.count(name)) ||
-           (w.drops_unresolved && !settled_at_head(w, ptr));
+           !settled_at_head(w, ptr);
   };
   for (auto it = std::find_if(pointees.begin(), pointees.end(), moves);
        it != pointees.end();
@@ -2464,24 +2728,58 @@ bool pin_havoced_pointers(
   return true;
 }
 
-/// Whether a loop may allocate heap memory: some reachable function allocates
-/// at an instruction that may run inside a loop, its own or a caller's.
-bool loop_allocates_heap(
+/// Whether \p code frees heap memory, as a realloc may.
+bool frees(const expr2tc &code)
+{
+  if (is_nil_expr(code))
+    return false;
+  if (
+    is_code_free2t(code) || is_code_cpp_delete2t(code) ||
+    is_code_cpp_del_array2t(code))
+    return true;
+  bool found = false;
+  for_each_subexpr(code, [&found](const expr2tc &e) {
+    found |= is_sideeffect2t(e) &&
+             to_sideeffect2t(e).kind == sideeffect2t::allockind::realloc;
+  });
+  return found;
+}
+
+/// Whether some reachable function runs code that \p does at an instruction
+/// that may run inside a loop, its own or a caller's.
+bool loop_may(
   const goto_functionst &goto_functions,
   const loop_shapest &shapes,
-  const std::unordered_set<irep_idt, irep_id_hash> &reachable)
+  const std::unordered_set<irep_idt, irep_id_hash> &reachable,
+  const std::function<bool(const expr2tc &)> &does)
 {
   forall_goto_functions (it, goto_functions)
   {
     if (!it->second.body_available || reachable.count(it->first) == 0)
       continue;
     for (const auto &instr : it->second.body.instructions)
-      if (
-        allocates(instr.code, true) &&
-        shapes.in_loop(it->first, instr.location_number))
+      if (does(instr.code) && shapes.in_loop(it->first, instr.location_number))
         return true;
   }
   return false;
+}
+
+/// Adds to \p taken the variables whose storage \p obj, the operand of an
+/// address-of, may lie in. A dereference reads its pointer, so `&p->f` takes
+/// no address of `p` (#9788); an address-of inside it is found by the caller.
+void addressed_symbols(
+  const expr2tc &obj,
+  std::unordered_set<irep_idt, irep_id_hash> &taken)
+{
+  if (is_member2t(obj))
+    addressed_symbols(to_member2t(obj).source_value, taken);
+  else if (is_index2t(obj))
+    addressed_symbols(to_index2t(obj).source_value, taken);
+  else if (!is_dereference2t(obj))
+    for_each_subexpr(obj, [&taken](const expr2tc &o) {
+      if (is_symbol2t(o))
+        taken.insert(to_symbol2t(o).thename);
+    });
 }
 
 /// The variables whose address the program takes anywhere.
@@ -2493,12 +2791,8 @@ address_taken_symbols(const goto_functionst &goto_functions)
     for (const auto &instr : it->second.body.instructions)
       for (const expr2tc &e : {instr.code, instr.guard})
         for_each_subexpr(e, [&taken](const expr2tc &sub) {
-          if (!is_address_of2t(sub))
-            return;
-          for_each_subexpr(to_address_of2t(sub).ptr_obj, [&](const expr2tc &o) {
-            if (is_symbol2t(o))
-              taken.insert(to_symbol2t(o).thename);
-          });
+          if (is_address_of2t(sub))
+            addressed_symbols(to_address_of2t(sub).ptr_obj, taken);
         });
   return taken;
 }
@@ -2994,6 +3288,281 @@ bool covers_pointer_writes(
           cover_field_writes(goto_functions, goto_function, w, lists));
 }
 
+/// The function @p i calls by name, if its body is available.
+const goto_functiont *
+direct_callee(const goto_functionst &functions, const instructiont &i)
+{
+  if (
+    !i.is_function_call() ||
+    !is_symbol2t(to_code_function_call2t(i.code).function))
+    return nullptr;
+  const auto f = functions.function_map.find(
+    to_symbol2t(to_code_function_call2t(i.code).function).thename);
+  return f != functions.function_map.end() && f->second.body_available
+           ? &f->second
+           : nullptr;
+}
+
+constexpr unsigned max_checker_depth = 8;
+
+/// Whether a call to @p f fails on every path: it opens with ASSERT(false), or
+/// with a call that does.
+bool always_fails(
+  const goto_functionst &functions,
+  const goto_functiont *f,
+  unsigned depth = 0)
+{
+  if (!f || depth > max_checker_depth)
+    return false;
+  // A switch opens a body with a LOCATION; END_FUNCTION ends the walk.
+  auto first = f->body.instructions.begin();
+  while (first->is_skip() || first->is_location())
+    ++first;
+  if (first->is_assert())
+    return is_false(first->guard);
+  return always_fails(functions, direct_callee(functions, *first), depth + 1);
+}
+
+/// Whether a call to @p f only checks: it asserts on some path, writes only its
+/// own locals, and ends a path (an ASSUME, or a call into code not vetted here)
+/// only right after a claim that always fails, so it removes no path on which
+/// its claims hold. The SV-COMP `if (!c) { reach_error(); abort(); }` wrapper
+/// is one.
+bool only_checks(
+  const goto_functionst &functions,
+  const goto_functiont *f,
+  unsigned depth = 0)
+{
+  if (!f || depth > max_checker_depth)
+    return false;
+  const auto locals = frame_names(*f);
+  const auto is_local = [&locals](const expr2tc &e) {
+    return is_nil_expr(e) ||
+           (is_symbol2t(e) && locals.count(to_symbol2t(e).thename));
+  };
+
+  bool asserts = false;
+  bool failed = false; // the instruction before this one always fails
+  for (const instructiont &i : f->body.instructions)
+  {
+    const bool after_failure = failed && !i.is_target();
+    bool fails = false;
+    bool allowed = true;
+    switch (i.type)
+    {
+    case SKIP:
+    case LOCATION:
+      continue;
+    case ASSERT:
+      asserts = true;
+      fails = is_false(i.guard);
+      break;
+    case FUNCTION_CALL:
+    {
+      const goto_functiont *callee = direct_callee(functions, i);
+      fails = always_fails(functions, callee, depth + 1);
+      allowed =
+        fails || (is_local(to_code_function_call2t(i.code).ret) &&
+                  (after_failure || only_checks(functions, callee, depth + 1)));
+      asserts |= fails || !after_failure;
+      break;
+    }
+    case ASSUME:
+      allowed = after_failure || is_true(i.guard);
+      break;
+    case ASSIGN:
+      allowed = is_local(to_code_assign2t(i.code).target);
+      break;
+    case GOTO:
+      allowed = !i.is_backwards_goto();
+      break;
+    case DECL:
+    case DEAD:
+    case END_FUNCTION:
+      break;
+    default:
+      return false;
+    }
+    if (!allowed)
+      return false;
+    failed = fails;
+  }
+  return asserts;
+}
+
+/// Calls @p f with each symbol whose value @p e reads; a typecast's rounding
+/// mode is not one of them.
+void for_each_read(
+  const expr2tc &e,
+  const std::function<void(const irep_idt &)> &f)
+{
+  if (is_nil_expr(e))
+    return;
+  if (is_symbol2t(e))
+    f(to_symbol2t(e).thename);
+  else if (is_typecast2t(e))
+    for_each_read(to_typecast2t(e).from, f);
+  else
+    e->foreach_operand([&f](const expr2tc &op) { for_each_read(op, f); });
+}
+
+bool is_integral(const type2tc &t)
+{
+  return is_bool_type(t) || is_signedbv_type(t) || is_unsignedbv_type(t);
+}
+
+/// Strips casts between integral types, which keep 0 zero and 1 nonzero.
+expr2tc strip_integral_casts(expr2tc e)
+{
+  while (is_typecast2t(e) && is_integral(e->type) &&
+         is_integral(to_typecast2t(e).from->type))
+    e = to_typecast2t(e).from;
+  return e;
+}
+
+/// Whether @p guard is true for one value of a nondet temporary and false for
+/// another, whatever the state: it tests such a temporary, which may be 0 or 1,
+/// against zero.
+bool decided_by_nondet(
+  expr2tc guard,
+  const std::unordered_set<irep_idt, irep_id_hash> &nondet)
+{
+  const auto is_nondet = [&nondet](const expr2tc &e) {
+    const expr2tc v = strip_integral_casts(e);
+    return is_symbol2t(v) && is_integral(v->type) &&
+           nondet.count(to_symbol2t(v).thename);
+  };
+  const auto is_zero = [](const expr2tc &e) {
+    return is_constant_int2t(e) && to_constant_int2t(e).value.is_zero();
+  };
+  while (is_not2t(guard))
+    guard = to_not2t(guard).value;
+  guard = strip_integral_casts(guard);
+  if (is_equality2t(guard) || is_notequal2t(guard))
+  {
+    const expr2tc &a = is_equality2t(guard) ? to_equality2t(guard).side_1
+                                            : to_notequal2t(guard).side_1;
+    const expr2tc &b = is_equality2t(guard) ? to_equality2t(guard).side_2
+                                            : to_notequal2t(guard).side_2;
+    return (is_nondet(a) && is_zero(b)) || (is_zero(a) && is_nondet(b));
+  }
+  return is_nondet(guard);
+}
+
+bool reads_any(
+  const instructiont &i,
+  const std::unordered_set<irep_idt, irep_id_hash> &names)
+{
+  bool reads = false;
+  const auto read = [&](const irep_idt &name) { reads |= names.count(name); };
+  for_each_read(i.guard, read);
+  for_each_read(i.code, read);
+  return reads;
+}
+
+/// Restates the claims after a loop at its head, for the inductive step, when
+/// a nondet value decides the exit test: every head state may then leave the
+/// loop and reach the claims unchanged, so the base case, checking them there,
+/// also checks them at every head, and the step may take them as hypotheses.
+/// This folds the exit obligation into the head candidate, as the
+/// characteristic function of Yang et al., POPL 2026, Def. 4.3
+/// (doi:10.1145/3776709) does. The copies are unconditional, so an exit test
+/// a state can fail to pass, deterministic or never true, must not restate
+/// them.
+void restate_exit_claims(
+  const goto_functionst &functions,
+  goto_programt &body,
+  goto_programt::targett back_edge)
+{
+  const goto_programt::targett head = back_edge->targets.front();
+  const goto_programt::targett exit = std::next(back_edge);
+
+  // The head may reach its exit test through temporaries it declares, such as
+  // the result of a __VERIFIER_nondet_*() loop condition.
+  std::unordered_set<irep_idt, irep_id_hash> declared, nondet;
+  goto_programt::targett test = head;
+  for (; !test->is_goto(); ++test)
+  {
+    switch (test->type)
+    {
+    case DECL:
+      declared.insert(to_code_decl2t(test->code).value);
+      break;
+    case ASSIGN:
+    {
+      const code_assign2t &assign = to_code_assign2t(test->code);
+      if (
+        !is_symbol2t(assign.target) ||
+        !declared.count(to_symbol2t(assign.target).thename))
+        return;
+      const irep_idt &temp = to_symbol2t(assign.target).thename;
+      const expr2tc source = strip_integral_casts(assign.source);
+      nondet.erase(temp);
+      if (
+        is_sideeffect2t(source) &&
+        to_sideeffect2t(source).kind == sideeffect2t::allockind::nondet)
+        nondet.insert(temp);
+      break;
+    }
+    case LOCATION:
+    case DEAD:
+      break;
+    default:
+      return;
+    }
+  }
+  if (test->targets.front() != exit || !decided_by_nondet(test->guard, nondet))
+    return;
+
+  goto_programt restated;
+  for (goto_programt::targett it = exit; it != body.instructions.end(); ++it)
+  {
+    bool claim = false;
+    switch (it->type)
+    {
+    case LOCATION:
+    case DEAD:
+      continue;
+    case ASSERT:
+      claim = true;
+      break;
+    case FUNCTION_CALL:
+      claim = is_nil_expr(to_code_function_call2t(it->code).ret) &&
+              only_checks(functions, direct_callee(functions, *it));
+      break;
+    default:
+      break;
+    }
+    if (!claim || reads_any(*it, declared))
+      break;
+    // The original carries the tag too, so a pass that moves its contents to
+    // another node, as goto_programt::insert_swap does, keeps one property.
+    it->restates = &*it;
+    goto_programt::targett copy = restated.add_instruction();
+    *copy = *it;
+    copy->inductive_step_instruction = true;
+    copy->labels.clear();
+  }
+  const auto count = restated.instructions.size();
+  body.destructive_insert(head, restated);
+  const goto_programt::targett first = std::prev(head, count);
+  for (goto_programt::targett it = head; it != exit; ++it)
+    std::replace(it->targets.begin(), it->targets.end(), head, first);
+}
+
+/// Whether @p name's loops count towards disabling the inductive step. The
+/// Python converter also hides the models and imported modules it converts,
+/// and those build the program's own data (nondet_dict, a user module's
+/// loops), so a hidden py: function decides like any other.
+bool decides_gate(
+  const irep_idt &name,
+  const goto_functiont &function,
+  const std::unordered_set<irep_idt, irep_id_hash> &reachable)
+{
+  return (!function.body.hide || has_prefix(name.as_string(), "py:")) &&
+         reachable.count(name) != 0;
+}
+
 bool havoc_loop(
   entry_flagst &entry_flags,
   goto_functionst &goto_functions,
@@ -3016,7 +3585,7 @@ bool havoc_loop(
     havocs.vars.empty())
     return covered;
 
-  for (const expr2tc &var : havoc_targets(loop))
+  for (const expr2tc &var : havoc_targets(loop, w.footprint))
     if (
       w.derivations.keeps_object(
         w.function, w.address_taken, w.addressless(), var))
@@ -3041,6 +3610,23 @@ bool havoc_loop(
     goto_functions.function_map[to_symbol2t(havoc_object).thename].type =
       havoc_object->type;
   }
+  // When the havoc covers every state the loop changes, a run that leaves the
+  // loop after n iterations leaves it in the step from its state k iterations
+  // earlier, so the step need not follow the paths the bound cuts out of the
+  // loop (#1320). A havoced pointer only approximates where it may point.
+  std::unordered_set<irep_idt, irep_id_hash> visited;
+  loop.get_original_loop_exit()->exits_at_bound =
+    !loop.writes_through_pointer() && havocs.through.empty() &&
+    havocs.pins.empty() &&
+    std::none_of(
+      havocs.vars.begin(),
+      havocs.vars.end(),
+      [](const expr2tc &v) { return carries_address(v->type, false); }) &&
+    changes_only_tracked_variables(
+      goto_functions,
+      loop.get_original_loop_head(),
+      loop.get_original_loop_exit(),
+      visited);
   transform_loop(
     entry_flags,
     goto_function,
@@ -3048,6 +3634,9 @@ bool havoc_loop(
     havocs,
     w.address_taken,
     continue_past_failed_assertions);
+  if (w.decides)
+    restate_exit_claims(
+      goto_functions, goto_function.body, loop.get_original_loop_exit());
   return covered;
 }
 
@@ -3120,9 +3709,10 @@ unsettled_by_loops(goto_functionst &goto_functions)
 bool goto_k_induction(
   goto_functionst &goto_functions,
   contextt *context,
-  bool continue_past_failed_assertions)
+  bool continue_past_failed_assertions,
+  loop_entry_flagst *entered)
 {
-  entry_flagst entry_flags{context};
+  entry_flagst entry_flags{context, entered};
   // Andersen and loop_shapest key on location numbers, which inlining
   // restarts in every function.
   goto_functions.update();
@@ -3135,19 +3725,28 @@ bool goto_k_induction(
   const auto address_taken = address_taken_symbols(goto_functions);
   const loop_shapest shapes(goto_functions);
 
-  // Objects allocated in the iteration, and the callee locals derivationst
-  // finds never assigned, need no havoc only while symex drops a write through
-  // a pointer it cannot resolve: a pointer check claims that pointer valid, and
+  // Objects allocated in the iteration, and pointers that reach no object
+  // symex resolves, need no havoc only while symex drops a write through a
+  // pointer it cannot resolve: a pointer check claims that pointer valid, and
   // the step assumes the claims of its early iterations. A leak check would
-  // also miss the objects that earlier iterations allocated.
+  // also miss the objects that earlier iterations allocated. Roots that symex
+  // resolves at the head need neither (#9788).
   const bool drops_unresolved =
     config.options.get_bool_option("no-pointer-check") &&
     !config.options.get_bool_option("memory-leak-check");
   const derivationst derivations(
+    goto_functions, shapes, unsettled_by_loops(goto_functions), context);
+  const bool derives = config.options.get_bool_option("no-pointer-check") ||
+                       !loop_may(goto_functions, shapes, reachable, frees);
+
+  const write_footprintt footprint(
     goto_functions,
-    shapes,
-    drops_unresolved ? unsettled_by_loops(goto_functions)
-                     : std::unordered_set<irep_idt, irep_id_hash>());
+    points_to,
+    reachable,
+    [&](const irep_idt &function, unsigned location) {
+      return shapes.in_loop(function, location);
+    },
+    [&](const expr2tc &symbol) { return derivations.pointer_sources(symbol); });
 
   // A reachable __VERIFIER_nondet_memory call havocs a caller object the
   // inductive step cannot generalise, so its unsoundness is independent of any
@@ -3163,11 +3762,20 @@ bool goto_k_induction(
   // prove the leak absent.
   if (
     config.options.get_bool_option("memory-leak-check") &&
-    loop_allocates_heap(goto_functions, shapes, reachable))
+    loop_may(goto_functions, shapes, reachable, [](const expr2tc &code) {
+      return allocates(code, true);
+    }))
   {
     log_warning(
       "k-induction cannot check for leaks the objects a loop allocated in "
       "earlier iterations. Disabling inductive step");
+    disable_inductive_step = true;
+  }
+  if (!derives)
+  {
+    log_warning(
+      "k-induction cannot tell which objects a loop freed in earlier "
+      "iterations. Disabling inductive step");
     disable_inductive_step = true;
   }
   disable_inductive_step |= enters_loop_conditionally(
@@ -3183,13 +3791,14 @@ bool goto_k_induction(
     // are never the user property's witness, so exclude them from the
     // decision — mirrors the body.hide guard in goto_termination. So is a
     // function nothing calls.
-    const bool decides =
-      !it->second.body.hide && reachable.count(it->first) != 0;
-    goto_loopst loops(it->first, goto_functions, it->second);
+    const bool decides = decides_gate(it->first, it->second, reachable);
+    // An exit path laid out before the back edge runs once, after the loop,
+    // so its writes need no havoc (#11364).
+    goto_loopst loops(
+      it->first, goto_functions, it->second, loop_walkt::members);
     std::vector<iterationt> iterations;
     for (const loopst &loop : loops.get_loops())
-      iterations.push_back(
-        drops_unresolved ? iteration_of(it->second, loop) : iterationt());
+      iterations.push_back(iteration_of(it->second, loop));
     auto iteration = iterations.cbegin();
     for (auto &loop : loops.get_loops())
       if (
@@ -3202,7 +3811,9 @@ bool goto_k_induction(
            it->second.body,
            points_to,
            derivations,
+           footprint,
            drops_unresolved,
+           derives,
            address_taken,
            *iteration++,
            decides},

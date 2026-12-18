@@ -3,6 +3,7 @@
 
 #include <deque>
 #include <map>
+#include <set>
 #include <goto-programs/goto_program.h>
 #include <goto-symex/scheduler/execution_state.h>
 #include <goto-symex/engine/goto_symex.h>
@@ -260,6 +261,34 @@ public:
    *  @return Symex result representing all interleavings
    */
   goto_symext::symex_resultt generate_schedule_formula();
+
+  /**
+   *  Run threads in --partial-order manner (#10990): each thread runs to
+   *  completion, main first and then each spawned thread in creation order,
+   *  with no context switch and no backtracking.
+   *  @return Symex result holding every thread's steps and events
+   */
+  goto_symext::symex_resultt generate_partial_order_formula();
+
+  /** --partial-order: what each shared global pointer, by name, was seen to
+   *  point to at its writes, kept across the symex passes. A pass is stale
+   *  if a write added a target after a read of the pointer had missed it. */
+  struct partial_order_pointerst
+  {
+    std::map<irep_idt, std::set<expr2tc>> targets;
+    std::set<irep_idt> read;
+    bool stale = false;
+    /// The heap objects some pointer's targets name. Their accesses are
+    /// events.
+    std::set<irep_idt> heap;
+    /// The heap objects this pass has allocated so far, and the thread that
+    /// allocated each.
+    std::map<irep_idt, unsigned> allocated;
+    /// Where this pass freed a heap object before allocating it, if it did.
+    std::string free_before_allocation;
+    /// Each heap object, by name, as its allocation typed it.
+    std::map<irep_idt, expr2tc> heap_objects;
+  } partial_order_pointers;
 
   /**
    *  Reset ex_state stack to unexplored state.

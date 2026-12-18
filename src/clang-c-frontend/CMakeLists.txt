@@ -25,6 +25,7 @@ target_link_libraries(clangcfrontend
   clangOptions
   clangLex
   clangBasic
+  clangSema
   LLVMOption
   LLVMTargetParser
   LLVMSupport
