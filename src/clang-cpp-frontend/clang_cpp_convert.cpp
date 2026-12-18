@@ -4009,6 +4009,7 @@ bool clang_cpp_convertert::get_base_map(
         }))
       continue;
 
+
     map.emplace_back(class_id, &base_cxxrd);
   }
 
@@ -4098,6 +4099,8 @@ void clang_cpp_convertert::get_base_components_methods(
     base_comp.type() = symbol_typet(s->id);
     base_comp.set("from_base", true);
     base_comp.set("is_base_subobject", true);
+
+
     if (!is_duplicate_component(base_comp, type))
       to_struct_type(type).components().push_back(base_comp);
   }

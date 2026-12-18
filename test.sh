@@ -9,6 +9,12 @@ cd ./../../
 #                                                     --no-library \
 #                                                     --std=c++20
 
+# ./build/latest/src/esbmc/esbmc ./suspects/repros/r7_crtp.cpp \
+#                                                     --no-library \
+#                                                     --std=c++20
+
+
+
 echo "HPX TEST"
 cd $HOME/.repos/writing/hpx_memory_usage_bug/
 # ./build.sh

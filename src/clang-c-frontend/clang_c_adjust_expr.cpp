@@ -31,27 +31,30 @@ clang_c_adjust::clang_c_adjust(contextt &_context)
 // adjust_type call, so every snapshot is of raw, unpadded clang output.
 void clang_c_adjust::fix_incompletes(irept &i)
 {
-  const bool inc_agg =
-    i.id() == "incomplete_struct" || i.id() == "incomplete_union" ||
-    ((i.id() == "struct" || i.id() == "union") && i.get_bool("#incomplete"));
+  // const bool inc_agg =
+  //   i.id() == "incomplete_struct" || i.id() == "incomplete_union" ||
+  //   ((i.id() == "struct" || i.id() == "union") && i.get_bool("#incomplete"));
 
-  if (inc_agg)
-  {
-    const irep_idt id = "tag-" + id2string(i.get("tag"));
-    symbolt *s = context.find_symbol(id);
-    if (s && s->is_type && !s->get_type().incomplete())
-    {
-      i = s->get_type();
-    }
-  }
+  // if (inc_agg)
+  // {
+  //   const irep_idt id = "tag-" + id2string(i.get("tag"));
+  //   symbolt *s = context.find_symbol(id);
+  //   if (s && s->is_type && !s->get_type().incomplete())
+  //   {
+  //     i = s->get_type();
+  //   }
+  // }
 
-  // Unnamed children (operands of an expr)
-  for (irept &c : i.get_sub())
-    fix_incompletes(c);
+  // // Unnamed children (operands of an expr)
+  // for (irept &c : i.get_sub()){
+  //   fix_incompletes(c);
+  // }    
 
-  // Named children: type, subtype, components, arguments, return_type, ...
-  for (auto &kv : i.get_named_sub())
-    fix_incompletes(kv.second);
+  // // Named children: type, subtype, components, arguments, return_type, ...
+  // for (auto &kv : i.get_named_sub()) {
+  //   fix_incompletes(kv.second);
+  // }
+  
 }
 
 
@@ -86,6 +89,7 @@ bool clang_c_adjust::adjust()
     if (symbol.is_type)
     {
       typet t = symbol.get_type();
+      // DBM_PRINT("STARTING: " << t.tag());
       fix_incompletes(t);
       symbol.set_type(std::move(t));
     }
@@ -98,6 +102,7 @@ bool clang_c_adjust::adjust()
     if (!symbol.is_type)
     {
       typet t = symbol.get_type();
+      // DBM_PRINT("STARTING: " << t.tag());
       fix_incompletes(t);
       symbol.set_type(std::move(t));
     }
@@ -110,6 +115,7 @@ bool clang_c_adjust::adjust()
     if (!symbol.get_value().is_nil())
     {
       exprt v = symbol.get_value();
+      // DBM_PRINT("STARTING: " << v.tag());
       fix_incompletes(v);
       symbol.set_value(std::move(v));
     }
@@ -295,11 +301,11 @@ void clang_c_adjust::adjust_struct(exprt &expr)
 {
   const typet &t = ns.follow(expr.type());
   /* can't be an initializer of an incomplete type, it's not allowed by C */
-  if (t.incomplete())
-  {
-    //DBM_PRINT("HERE");
-    t.dump();
-  }
+  // if (t.incomplete())
+  // {
+  //   //DBM_PRINT("HERE");
+  //   t.dump();
+  // }
   assert(!t.incomplete());
 
   const struct_union_typet::componentst &new_comp =

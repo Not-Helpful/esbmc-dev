@@ -227,6 +227,7 @@ protected:
     std::string &name,
     exprt &param);
 
+  virtual bool convert_struct(const clang::RecordDecl &recordd);
   virtual bool get_struct_union_class(const clang::RecordDecl &recordd);
 
   /*
