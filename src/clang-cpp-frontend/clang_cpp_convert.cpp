@@ -626,6 +626,7 @@ bool clang_cpp_convertert::get_struct_union_class_fields(
   // pull bases in
   if (auto cxxrd = llvm::dyn_cast<clang::CXXRecordDecl>(&rd))
   {
+    add_vtable(*cxxrd, to_struct_type(type));
     if (cxxrd->bases_begin() != cxxrd->bases_end())
     {
       base_map bases;
@@ -3050,10 +3051,19 @@ bool clang_cpp_convertert::get_function_body(
     // `init` type is clang::CXXCtorInitializer
     // Where each initializer's code starts in `initializers`.
     std::vector<std::size_t> starts;
+
+    size_t init_index = 0;
+
     llvm::SaveAndRestore<bool> ctor_init(in_ctor_initializer, true);
     for (auto init : cxxcd.inits())
     {
+      DBM_PRINT(
+        "[ctor] " << cxxcd.getQualifiedNameAsString() << " initializer "
+                  << ++init_index << "/" << cxxcd.getNumCtorInitializers()
+                  << " AST=" << init->getInit());
+
       starts.push_back(initializers.size());
+
       exprt initializer;
 
       if (init->isDelegatingInitializer())
@@ -4152,7 +4162,6 @@ bool clang_cpp_convertert::get_base_map(
         }))
       continue;
 
-
     map.emplace_back(class_id, &base_cxxrd);
   }
 
@@ -4252,7 +4261,6 @@ void clang_cpp_convertert::get_base_components_methods(
     base_comp.type() = symbol_typet(s->id);
     base_comp.set("from_base", true);
     base_comp.set("is_base_subobject", true);
-
 
     if (!is_duplicate_component(base_comp, type))
       to_struct_type(type).components().push_back(base_comp);

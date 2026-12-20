@@ -549,9 +549,7 @@ protected:
    *
    * This is done the first time when we encounter a virtual method in a class
    */
-  symbolt *add_vtable_type_symbol(
-    const struct_typet::componentt &comp,
-    struct_typet &type);
+  symbolt *add_vtable_type_symbol(struct_typet &type);
   /*
    * Add virtual pointer(vptr).
    * Vptr is NOT a symbol but rather simply added as a component to the class'
@@ -715,6 +713,8 @@ protected:
     const clang::CXXRecordDecl &cxxrd,
     const struct_typet &struct_type,
     const switch_table &vtable_value_map);
+
+  bool add_vtable(const clang::CXXRecordDecl &rd, struct_typet &type);
 
   /*
    * Lower a C++ dynamic_cast expression. Lives next to the vtable code in

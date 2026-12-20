@@ -4,6 +4,7 @@
 CC_DIAGNOSTIC_PUSH()
 CC_DIAGNOSTIC_IGNORE_LLVM_CHECKS()
 #include <clang/AST/Attr.h>
+#include <deque>
 #include <clang/AST/Mangle.h>
 #include <clang/AST/Expr.h>
 #include <clang/AST/ExprCXX.h> /* clang::TypeTraitExpr */
@@ -491,10 +492,44 @@ struct pending_record_methodst
   std::string id;
 };
 
-std::vector<pending_record_methodst> pending_record_methods;
+std::deque<pending_record_methodst> pending_record_methods;
 unsigned record_conversion_depth = 0;
 
-bool clang_c_convertert::convert_struct(const clang::RecordDecl &rd)
+bool clang_c_convertert::convert_struct(
+  clang::RecordDecl *rd_def,
+  struct_union_typet t,
+  std::string id,
+  symbolt *sym)
+{
+  get_location_from_decl(*rd_def, t.location());
+
+  if (get_struct_union_class_fields(*rd_def, t))
+    return true;
+
+  if (process_record_layout_attributes(*rd_def, t))
+    return true;
+
+  sym = context.find_symbol(id);
+  assert(sym && "symbol disappeared during field conversion");
+
+  // Recursive field conversion may have completed this record.
+  if (!holds_incomplete_record(sym->get_type()))
+    return false;
+
+  sym->set_type(t);
+  sym = context.reorder_symbol_to_back(id);
+
+  // Structural conversion is complete.
+  // Methods will be processed by the outermost invocation.
+
+  t.remove(irept::a_incomplete);
+  sym->set_type(std::move(t));
+
+  pending_record_methods.push_back({rd_def, id});
+  return false;
+}
+
+bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
 {
   if (rd.isInterface())
   {
@@ -544,57 +579,30 @@ bool clang_c_convertert::convert_struct(const clang::RecordDecl &rd)
   clang::RecordDecl *rd_def = rd.getDefinition();
   assert(rd_def);
 
+  // 1. Struct is meant to be completed and has not
+  // been completed yet.
+
   struct_union_typet t(c_tag);
   t.tag(name);
-  t.incomplete(true);
 
-  get_location_from_decl(*rd_def, t.location());
-
-  if (get_struct_union_class_fields(*rd_def, t))
-    return true;
-
-  if (process_record_layout_attributes(*rd_def, t))
-    return true;
-
-  sym = context.find_symbol(id);
-  assert(sym && "symbol disappeared during field conversion");
-
-  // Recursive field conversion may have completed this record.
-  if (!holds_incomplete_record(sym->get_type()))
-    return false;
-
-  sym->set_type(t);
-  sym = context.reorder_symbol_to_back(id);
-
-  // Structural conversion is complete.
-  // Methods will be processed by the outermost invocation.
-
-  t.remove(irept::a_incomplete);
-  sym->set_type(std::move(t));
-
-  pending_record_methods.push_back({rd_def, id});
-
-  return false;
-}
-
-bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
-{
   const bool outermost = record_conversion_depth == 0;
+
   ++record_conversion_depth;
 
   // Phase 1: Structural conversion.
-  const bool struct_error = convert_struct(rd);
-
-  --record_conversion_depth;
+  const bool struct_error = convert_struct(rd_def, t, id, sym);
 
   // Nested invocations never process methods.
   if (!outermost)
+  {
+    --record_conversion_depth;
     return struct_error;
+  }
 
   // If structural conversion failed, discard pending methods.
   if (struct_error)
   {
-    pending_record_methods.clear();
+    --record_conversion_depth;
     return true;
   }
 
@@ -605,26 +613,24 @@ bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
   // additional records and append them to this vector.
   bool method_error = false;
 
-  for (std::size_t i = 0; i < pending_record_methods.size(); ++i)
+  while (!pending_record_methods.empty())
   {
-    const auto &pending = pending_record_methods[i];
+    pending_record_methodst pending = std::move(pending_record_methods.front());
+    pending_record_methods.pop_front();
+
+    if (method_error)
+      continue; // keep draining, skip the work
 
     symbolt *sym = context.find_symbol(pending.id);
     assert(sym && "record symbol disappeared before method conversion");
 
     typet t = sym->get_type();
-
-    if (get_struct_union_class_methods_decls(*pending.rd, t))
-    {
-      sym->set_type(std::move(t));
-      method_error = true;
-      break;
-    }
+    method_error = get_struct_union_class_methods_decls(*pending.rd, t);
 
     sym->set_type(std::move(t));
   }
 
-  pending_record_methods.clear();
+  --record_conversion_depth;
 
   return method_error;
 }
@@ -4671,19 +4677,7 @@ void clang_c_convertert::convert_derived_to_base(
   for (auto it = path_begin; it != path_end; ++it)
   {
     const auto *spec = *it;
-
-    if (seen_base_specifiers.contains(spec))
-      DBM_PRINT("[d2b] DUPLICATE: " << spec);
-    else
-    {
-      seen_base_specifiers.insert(spec);
-      DBM_PRINT("[d2b] NEW: " << spec);
-    }
   }
-  // DBM_PRINT(
-  //   "[d2b] enter path=" << (path_end - path_begin) << " checked=" << checked
-  //                       << " type=" << expr.type().pretty());
-
   // Route the derived->base conversion structurally through the nested
   // base-subobject components ("@base@<id>") added by
   // get_base_components_methods, rather than adjusting a byte offset. For a

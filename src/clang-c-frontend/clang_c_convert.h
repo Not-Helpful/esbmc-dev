@@ -239,7 +239,16 @@ protected:
     std::string &name,
     exprt &param);
 
-  virtual bool convert_struct(const clang::RecordDecl &recordd);
+bool add_vtable(
+  const clang::RecordDecl &cxxrd,
+  struct_typet &type);
+
+  virtual bool convert_struct(
+    clang::RecordDecl *rd_def,
+    struct_union_typet t,
+    std::string id,
+    symbolt *sym);
+
   virtual bool get_struct_union_class(const clang::RecordDecl &recordd);
 
   /*

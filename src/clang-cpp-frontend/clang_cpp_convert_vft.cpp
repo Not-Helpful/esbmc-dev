@@ -45,6 +45,24 @@ CC_DIAGNOSTIC_POP()
 
 int debug = 0;
 
+bool clang_cpp_convertert::add_vtable(
+  const clang::CXXRecordDecl &cxxrd,
+  struct_typet &type)
+{
+  DBM_PRINT("TEST");
+  symbolt *vtable_type_symbol = check_vtable_type_symbol_existence(type);
+  if (!vtable_type_symbol)
+  {
+    // first time we create the vtable type for this class
+    vtable_type_symbol = add_vtable_type_symbol(type);
+    if (vtable_type_symbol == nullptr)
+      return true;
+
+    add_vptr(type);
+  }
+  return false;
+}
+
 bool clang_cpp_convertert::get_struct_class_virtual_methods(
   const clang::CXXRecordDecl &cxxrd,
   struct_typet &type)
@@ -80,7 +98,7 @@ bool clang_cpp_convertert::get_struct_class_virtual_methods(
     if (!vtable_type_symbol)
     {
       // first time we create the vtable type for this class
-      vtable_type_symbol = add_vtable_type_symbol(comp, type);
+      vtable_type_symbol = add_vtable_type_symbol(type);
       if (vtable_type_symbol == nullptr)
         return true;
 
@@ -231,9 +249,8 @@ clang_cpp_convertert::rtti_name_component(const irep_idt &vtable_type_id)
   return c;
 }
 
-symbolt *clang_cpp_convertert::add_vtable_type_symbol(
-  const struct_typet::componentt &comp,
-  struct_typet &type)
+// TODO: ADD BACK COMPONENT AND SPLIT THEM INTO TWO FUNCS
+symbolt *clang_cpp_convertert::add_vtable_type_symbol(struct_typet &type)
 {
   /*
    *  We model the type of the virtual table as a struct type, something like:
@@ -265,9 +282,9 @@ symbolt *clang_cpp_convertert::add_vtable_type_symbol(
     vt_type_symb.set_type(migrate_type(st));
   }
   vt_type_symb.is_type = true;
-  vt_type_symb.location = comp.location();
+  vt_type_symb.location = type.location();
   vt_type_symb.module =
-    get_modulename_from_path(comp.location().file().as_string());
+    get_modulename_from_path(type.location().file().as_string());
 
   if (context.move(vt_type_symb))
   {
