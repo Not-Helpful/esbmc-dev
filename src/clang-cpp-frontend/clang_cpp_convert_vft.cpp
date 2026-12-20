@@ -53,8 +53,11 @@ bool clang_cpp_convertert::add_vtable(
   symbolt *vtable_type_symbol = check_vtable_type_symbol_existence(type);
   if (!vtable_type_symbol)
   {
+    DBM_PRINT("TEST2");
     // first time we create the vtable type for this class
     vtable_type_symbol = add_vtable_type_symbol(type);
+    DBM_PRINT("TEST3: " << vtable_type_symbol->name);
+    vtable_type_symbol->dump();
     if (vtable_type_symbol == nullptr)
       return true;
 
@@ -98,7 +101,7 @@ bool clang_cpp_convertert::get_struct_class_virtual_methods(
     if (!vtable_type_symbol)
     {
       // first time we create the vtable type for this class
-      vtable_type_symbol = add_vtable_type_symbol(type);
+      vtable_type_symbol = add_vtable_type_symbol(comp, type);
       if (vtable_type_symbol == nullptr)
         return true;
 
@@ -249,7 +252,53 @@ clang_cpp_convertert::rtti_name_component(const irep_idt &vtable_type_id)
   return c;
 }
 
-// TODO: ADD BACK COMPONENT AND SPLIT THEM INTO TWO FUNCS
+symbolt *clang_cpp_convertert::add_vtable_type_symbol(
+  const struct_typet::componentt &comp,
+  struct_typet &type)
+{
+  /*
+   *  We model the type of the virtual table as a struct type, something like:
+   *   typedef struct {
+   *      void (*do_something)(Base*);
+   *    } VftTag_Base;
+   * Later, we will instantiate a virtual table as:
+   *  VftTag_Base vtable_TagBase@TagBase = { .do_something =
+   * &TagBase::do_someting(); }
+   *
+   *  Vtable type has the id in the form of `virtual_table::tag-BLAH`.
+   */
+
+  irep_idt vt_name = vtable_type_prefix + tag_prefix + type.tag().as_string();
+
+  symbolt vt_type_symb;
+  vt_type_symb.id = vt_name;
+  vt_type_symb.name = vtable_type_prefix + type.tag().as_string();
+  vt_type_symb.mode = mode;
+  {
+    struct_typet st;
+    st.tag(vt_type_symb.id);
+    // Every vtable leads with the most-derived type's name, the way a real
+    // Itanium-ABI vtable leads with a type_info pointer. `typeid` on a
+    // polymorphic glvalue reads it through the object's vptr, which is the only
+    // way the dynamic type is available at a use site typed by a base (#6310).
+    st.components().push_back(rtti_name_component(vt_name));
+    vt_type_symb.set_type(migrate_type(st));
+  }
+  vt_type_symb.is_type = true;
+  vt_type_symb.location = comp.location();
+  vt_type_symb.module =
+    get_modulename_from_path(comp.location().file().as_string());
+
+  if (context.move(vt_type_symb))
+  {
+    log_error(
+      "Failed add vtable type symbol {} to symbol table", vt_type_symb.id);
+    abort();
+  }
+
+  return context.find_symbol(vt_name);
+}
+
 symbolt *clang_cpp_convertert::add_vtable_type_symbol(struct_typet &type)
 {
   /*
