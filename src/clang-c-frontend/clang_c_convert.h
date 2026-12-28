@@ -12,6 +12,7 @@
 #include <util/irep/std_code.h>
 #include <util/irep/std_types.h>
 #include <util/symtab/symbol_generator.h>
+#include <deque>
 #include <unordered_map>
 
 // Forward dec, to avoid bringing in clang headers
@@ -239,9 +240,13 @@ protected:
     std::string &name,
     exprt &param);
 
-bool add_vtable(
-  const clang::RecordDecl &cxxrd,
-  struct_typet &type);
+  struct pending_record_methodst
+  {
+    const clang::RecordDecl *rd;
+    std::string id;
+  };
+  std::deque<pending_record_methodst> pending_record_methods;
+  unsigned record_conversion_depth = 0;
 
   virtual bool convert_struct(
     clang::RecordDecl *rd_def,

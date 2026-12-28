@@ -500,8 +500,6 @@ protected:
     const std::string &type_name,
     const clang::Stmt &stmt,
     bool dynamic);
-  // if a class/struct has vptr component, it needs to be initialized in ctor
-  bool has_vptr_component = false;
   std::string thunk_prefix = "thunk::";
   std::string base_member_prefix = "base_member::";
   std::string vcall_prefix = "virtual_call::";
@@ -549,10 +547,8 @@ protected:
    *
    * This is done the first time when we encounter a virtual method in a class
    */
-  symbolt *add_vtable_type_symbol(struct_typet &type);
-  symbolt *add_vtable_type_symbol(
-    const struct_typet::componentt &comp,
-    struct_typet &type);
+  symbolt *
+  add_vtable_type_symbol(struct_typet &type, const locationt &location);
   /*
    * Add virtual pointer(vptr).
    * Vptr is NOT a symbol but rather simply added as a component to the class'

@@ -46,18 +46,13 @@ CC_DIAGNOSTIC_POP()
 int debug = 0;
 
 bool clang_cpp_convertert::add_vtable(
-  const clang::CXXRecordDecl &cxxrd,
+  const clang::CXXRecordDecl &,
   struct_typet &type)
 {
-  DBM_PRINT("TEST");
   symbolt *vtable_type_symbol = check_vtable_type_symbol_existence(type);
   if (!vtable_type_symbol)
   {
-    DBM_PRINT("TEST2");
-    // first time we create the vtable type for this class
-    vtable_type_symbol = add_vtable_type_symbol(type);
-    DBM_PRINT("TEST3: " << vtable_type_symbol->name);
-    vtable_type_symbol->dump();
+    vtable_type_symbol = add_vtable_type_symbol(type, type.location());
     if (vtable_type_symbol == nullptr)
       return true;
 
@@ -80,6 +75,21 @@ bool clang_cpp_convertert::get_struct_class_virtual_methods(
     if (!md->isVirtual())
       continue;
 
+    std::string md_name, md_id;
+    get_decl_name(*md, md_name, md_id);
+    if (symbolt *existing_vt = check_vtable_type_symbol_existence(type))
+    {
+      const struct_type2t &vt = to_struct_type(existing_vt->get_type2());
+      const irep_idt vt_name =
+        vtable_type_prefix + tag_prefix + type.tag().as_string();
+      const irep_idt entry_name = vt_name.as_string() + "::" + md_id;
+      if (
+        std::find(
+          vt.member_names.begin(), vt.member_names.end(), entry_name) !=
+        vt.member_names.end())
+        continue;
+    }
+
     /*
      * 1. convert this virtual method and add them to class symbol type
      */
@@ -101,7 +111,7 @@ bool clang_cpp_convertert::get_struct_class_virtual_methods(
     if (!vtable_type_symbol)
     {
       // first time we create the vtable type for this class
-      vtable_type_symbol = add_vtable_type_symbol(comp, type);
+      vtable_type_symbol = add_vtable_type_symbol(type, comp.location());
       if (vtable_type_symbol == nullptr)
         return true;
 
@@ -116,9 +126,6 @@ bool clang_cpp_convertert::get_struct_class_virtual_methods(
     /*
      * 4. deal with overriding method
      */
-
-    // NOTE: Make sure new line in add_vtable_type_entry doesnt cascade here.
-    // Probably better to just not process the fucntion at all
     if (md->begin_overridden_methods() != md->end_overridden_methods())
     {
       /*
@@ -253,8 +260,8 @@ clang_cpp_convertert::rtti_name_component(const irep_idt &vtable_type_id)
 }
 
 symbolt *clang_cpp_convertert::add_vtable_type_symbol(
-  const struct_typet::componentt &comp,
-  struct_typet &type)
+  struct_typet &type,
+  const locationt &location)
 {
   /*
    *  We model the type of the virtual table as a struct type, something like:
@@ -285,55 +292,8 @@ symbolt *clang_cpp_convertert::add_vtable_type_symbol(
     vt_type_symb.set_type(migrate_type(st));
   }
   vt_type_symb.is_type = true;
-  vt_type_symb.location = comp.location();
-  vt_type_symb.module =
-    get_modulename_from_path(comp.location().file().as_string());
-
-  if (context.move(vt_type_symb))
-  {
-    log_error(
-      "Failed add vtable type symbol {} to symbol table", vt_type_symb.id);
-    abort();
-  }
-
-  return context.find_symbol(vt_name);
-}
-
-symbolt *clang_cpp_convertert::add_vtable_type_symbol(struct_typet &type)
-{
-  /*
-   *  We model the type of the virtual table as a struct type, something like:
-   *   typedef struct {
-   *      void (*do_something)(Base*);
-   *    } VftTag_Base;
-   * Later, we will instantiate a virtual table as:
-   *  VftTag_Base vtable_TagBase@TagBase = { .do_something =
-   * &TagBase::do_someting(); }
-   *
-   *  Vtable type has the id in the form of `virtual_table::tag-BLAH`.
-   */
-
-  irep_idt vt_name = vtable_type_prefix + tag_prefix + type.tag().as_string();
-
-  symbolt vt_type_symb;
-  vt_type_symb.id = vt_name;
-  vt_type_symb.name = vtable_type_prefix + type.tag().as_string();
-  vt_type_symb.mode = mode;
-  {
-    struct_typet st;
-    st.tag(vt_type_symb.id);
-
-    // Every vtable leads with the most-derived type's name, the way a real
-    // Itanium-ABI vtable leads with a type_info pointer. `typeid` on a
-    // polymorphic glvalue reads it through the object's vptr, which is the only
-    // way the dynamic type is available at a use site typed by a base (#6310).
-    st.components().push_back(rtti_name_component(vt_name));
-    vt_type_symb.set_type(migrate_type(st));
-  }
-  vt_type_symb.is_type = true;
-  vt_type_symb.location = type.location();
-  vt_type_symb.module =
-    get_modulename_from_path(type.location().file().as_string());
+  vt_type_symb.location = location;
+  vt_type_symb.module = get_modulename_from_path(location.file().as_string());
 
   if (context.move(vt_type_symb))
   {
@@ -369,8 +329,6 @@ void clang_cpp_convertert::add_vptr(struct_typet &type)
   component.set("access", "public");
   // add to the class' type
   type.components().push_back(component);
-
-  has_vptr_component = true;
 }
 
 void clang_cpp_convertert::add_vtable_type_entry(
@@ -412,13 +370,6 @@ void clang_cpp_convertert::add_vtable_type_entry(
     std::vector<irep_idt> names = vt.member_names;
     std::vector<irep_idt> pretty_names = vt.member_pretty_names;
     std::vector<irep_idt> base_names = vt.member_base_names;
-
-    const irep_idt new_name =
-      vt_name.as_string() + "::" + comp.name().as_string();
-
-    // NEW
-    if (std::find(names.begin(), names.end(), new_name) != names.end())
-      return; // slot already in the vtable type; skip the duplicate
 
     members.push_back(pointer_type2tc(migrate_type(comp.type())));
     names.push_back(vt_name.as_string() + "::" + comp.name().as_string());

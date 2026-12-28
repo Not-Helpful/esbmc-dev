@@ -617,6 +617,14 @@ static bool is_empty_class_member(
   return rd && rd->isEmpty() && !field.isZeroSize(ctx);
 }
 
+static bool has_own_virtual_method(const clang::CXXRecordDecl &cxxrd)
+{
+  return std::any_of(
+    cxxrd.methods().begin(),
+    cxxrd.methods().end(),
+    [](const clang::CXXMethodDecl *md) { return md->isVirtual(); });
+}
+
 bool clang_cpp_convertert::get_struct_union_class_fields(
   const clang::RecordDecl &rd,
   struct_union_typet &type)
@@ -626,11 +634,6 @@ bool clang_cpp_convertert::get_struct_union_class_fields(
   // pull bases in
   if (auto cxxrd = llvm::dyn_cast<clang::CXXRecordDecl>(&rd))
   {
-    if (cxxrd->isDynamicClass())
-    {
-      add_vtable(*cxxrd, to_struct_type(type));
-    }
-
     if (cxxrd->bases_begin() != cxxrd->bases_end())
     {
       base_map bases;
@@ -666,6 +669,17 @@ bool clang_cpp_convertert::get_struct_union_class_fields(
     type.components().push_back(comp);
   }
 
+  // Append vptr after bases and fields to match the layout order expected by
+  // positional struct initializers (e.g. std::type_info) and offset-0 bases.
+  if (auto cxxrd = llvm::dyn_cast<clang::CXXRecordDecl>(&rd))
+  {
+    if (!rd.isUnion() && has_own_virtual_method(*cxxrd))
+    {
+      if (add_vtable(*cxxrd, to_struct_type(type)))
+        return true;
+    }
+  }
+
   return false;
 }
 
@@ -692,7 +706,23 @@ bool clang_cpp_convertert::get_struct_union_class_methods_decls(
   if (!recordd.isUnion())
   {
     assert(type.is_struct());
-    if (get_struct_class_virtual_methods(*cxxrd, to_struct_type(type)))
+    struct_typet &st = to_struct_type(type);
+    // Base methods are populated during Phase 2, so copy them here rather than
+    // in get_base_components_methods (Phase 1) where base_type.methods() may
+    // still be empty.
+    for (const irept &base_id : st.find("bases").get_sub())
+    {
+      const symbolt *s = context.find_symbol(base_id.id());
+      if (!s || !s->get_type().is_struct())
+        continue;
+      for (auto method : to_struct_type(s->get_type()).methods())
+      {
+        method.set("from_base", true);
+        if (!is_duplicate_method(method, st))
+          st.methods().push_back(method);
+      }
+    }
+    if (get_struct_class_virtual_methods(*cxxrd, st))
       return true;
   }
 
@@ -765,8 +795,6 @@ bool clang_cpp_convertert::get_struct_union_class_methods_decls(
       }
     }
   }
-
-  has_vptr_component = false;
 
   return false;
 }
@@ -3943,19 +3971,16 @@ bool clang_cpp_convertert::annotate_class_method(
        * polymorphic classes). Fall back to inspecting the already-built class
        * symbol for a vtable-pointer component, exactly as the adjuster does.
        */
-      bool needs_vptr_init = has_vptr_component;
-      if (!needs_vptr_init)
-      {
-        const symbolt *class_symb = context.find_symbol(parent_class_id);
-        if (class_symb && class_symb->get_type().is_struct())
-          for (const auto &c :
-               to_struct_type(class_symb->get_type()).components())
-            if (c.get_bool("is_vtptr"))
-            {
-              needs_vptr_init = true;
-              break;
-            }
-      }
+      bool needs_vptr_init = false;
+      const symbolt *class_symb = context.find_symbol(parent_class_id);
+      if (class_symb && class_symb->get_type().is_struct())
+        for (const auto &c :
+             to_struct_type(class_symb->get_type()).components())
+          if (c.get_bool("is_vtptr"))
+          {
+            needs_vptr_init = true;
+            break;
+          }
       {
         exprt v = fd_symb->get_value();
         v.need_vptr_init(needs_vptr_init);
@@ -4214,17 +4239,6 @@ void clang_cpp_convertert::get_base_components_methods(
         if (!is_duplicate_component(component, type))
           to_struct_type(type).components().push_back(component);
       }
-    }
-
-    // Methods stay flattened as metadata (they carry their own class `this`);
-    // resolution goes through the base method symbol plus the receiver cast.
-    const struct_typet::componentst &methods = base_type.methods();
-    for (auto method : methods)
-    {
-      // TODO: tweak access specifier
-      method.set("from_base", true);
-      if (!is_duplicate_method(method, type))
-        to_struct_type(type).methods().push_back(method);
     }
   }
 

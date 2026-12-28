@@ -486,15 +486,6 @@ static bool holds_incomplete_record(const typet &t)
 //   return false;
 // }
 
-struct pending_record_methodst
-{
-  const clang::RecordDecl *rd;
-  std::string id;
-};
-
-std::deque<pending_record_methodst> pending_record_methods;
-unsigned record_conversion_depth = 0;
-
 bool clang_c_convertert::convert_struct(
   clang::RecordDecl *rd_def,
   struct_union_typet t,
@@ -602,6 +593,7 @@ bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
   // If structural conversion failed, discard pending methods.
   if (struct_error)
   {
+    pending_record_methods.clear();
     --record_conversion_depth;
     return true;
   }
