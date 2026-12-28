@@ -393,6 +393,12 @@ void clang_cpp_adjust::align_se_function_call_return_type(
   exprt &f_op,
   side_effect_expr_function_callt &expr)
 {
+  // One symbol serves every shuffle; keep each call's own type.
+  if (
+    f_op.is_symbol() &&
+    has_prefix(f_op.identifier().as_string(), "c:@F@__ESBMC_shufflevector"))
+    return;
+
   // align the side effect's type at callsite with the
   // function return type. But ignore constructors
   const typet &return_type =

@@ -49,15 +49,13 @@ void clang_c_adjust::fix_incompletes(irept &i)
   // // Unnamed children (operands of an expr)
   // for (irept &c : i.get_sub()){
   //   fix_incompletes(c);
-  // }    
+  // }
 
   // // Named children: type, subtype, components, arguments, return_type, ...
   // for (auto &kv : i.get_named_sub()) {
   //   fix_incompletes(kv.second);
   // }
-  
 }
-
 
 bool clang_c_adjust::adjust()
 {
@@ -1248,10 +1246,10 @@ void clang_c_adjust::adjust_address_of(exprt &expr)
 
   // special case: address of function designator
   // ANSI-C 99 section 6.3.2.1 paragraph 4
-
+  // NEW
   if (
     op.is_address_of() && op.implicit() && op.operands().size() == 1 &&
-    op.op0().id() == "symbol" && op.op0().type().is_code())
+    op.op0().type().is_code())
   {
     // make the implicit address_of an explicit address_of
     exprt tmp;

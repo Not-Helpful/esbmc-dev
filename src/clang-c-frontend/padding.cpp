@@ -138,15 +138,15 @@ static struct_typet::componentst::iterator reserve_empty_class_member_byte(
 
 static void add_padding(struct_typet &type, const namespacet &ns)
 {
-  if (type.tag() == "struct stdexec::just_t")
-  {
-    DBM_PRINT("PASSED");
-  }    
-  if (type.incomplete())
-  {
-    DBM_PRINT("ADD_PADDING");
-    type.dump();
-  }
+  // if (type.tag() == "struct stdexec::just_t")
+  // {
+  //   DBM_PRINT("PASSED");
+  // }    
+  // if (type.incomplete())
+  // {
+  //   DBM_PRINT("ADD_PADDING");
+  //   type.dump();
+  // }
  
   /* components only exist for complete types */
   assert(!type.incomplete());

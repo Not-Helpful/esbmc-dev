@@ -362,12 +362,12 @@ void clang_cpp_convertert::get_decl_name(
     if (const auto *md = llvm::dyn_cast<clang::CXXMethodDecl>(&nd))
     {
       // // A: methods of a closure itself (original, unchanged).
-      // if (md->getParent()->isLambda())
-      // {
-      //   std::string closure_name, closure_id;
-      //   get_decl_name(*md->getParent(), closure_name, closure_id);
-      //   id += "@" + closure_id;
-      // }
+      if (md->getParent()->isLambda())
+      {
+        std::string closure_name, closure_id;
+        get_decl_name(*md->getParent(), closure_name, closure_id);
+        id += "@" + closure_id;
+      }
 
       // B: methods of a class inside a specialization over a local
       //    declaration. No gate: an empty `locals` appends nothing.
@@ -3004,7 +3004,9 @@ bool clang_cpp_convertert::get_function_body(
     // body so that cap_map lookups inside the body translation succeed.
     if (const auto *md = llvm::dyn_cast<clang::CXXMethodDecl>(&fd))
     {
-      if (md->getParent()->getLambdaCallOperator() == md)
+      if (
+        md->getParent()->isLambda() &&
+        md->getOverloadedOperator() == clang::OO_Call)
       {
         field_mapt captures;
         clang::FieldDecl *thisCapture{};
@@ -3089,10 +3091,10 @@ bool clang_cpp_convertert::get_function_body(
     llvm::SaveAndRestore<bool> ctor_init(in_ctor_initializer, true);
     for (auto init : cxxcd.inits())
     {
-      DBM_PRINT(
-        "[ctor] " << cxxcd.getQualifiedNameAsString() << " initializer "
-                  << ++init_index << "/" << cxxcd.getNumCtorInitializers()
-                  << " AST=" << init->getInit());
+      // DBM_PRINT(
+      //   "[ctor] " << cxxcd.getQualifiedNameAsString() << " initializer "
+      //             << ++init_index << "/" << cxxcd.getNumCtorInitializers()
+      //             << " AST=" << init->getInit());
 
       starts.push_back(initializers.size());
 

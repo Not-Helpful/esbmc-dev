@@ -342,150 +342,6 @@ static bool holds_incomplete_record(const typet &t)
   return t.incomplete() || t.id() == "incomplete_struct";
 }
 
-// bool clang_c_convertert::get_struct_union_class(const clang::RecordDecl &rd)
-// {
-//   if (rd.isInterface())
-//   {
-//     log_error("Interface is not supported");
-//     return true;
-//   }
-
-//   std::string id, name;
-//   get_decl_name(rd, name, id);
-
-//   locationt location_begin;
-//   get_location_from_decl(rd, location_begin);
-
-//   irep_idt c_tag = rd.isUnion() ? typet::t_union : typet::t_struct;
-
-//   // Check if the symbol is already added to the context, do nothing if it is
-//   // already in the context.
-//   symbolt *sym = context.find_symbol(id);
-//   if (!sym)
-//   {
-//     /* First put a symbol with a incomplete type into the context, then
-//     resolve
-//      * all subtypes and finally set this symbol's correctly resolved type. */
-//     struct_union_typet t("incomplete_" + c_tag.as_string());
-//     t.location() = location_begin;
-//     t.incomplete(true); /* for now just a declaration */
-//     t.tag(name);
-
-//     symbolt symbol;
-//     get_default_symbol(
-//       symbol,
-//       get_modulename_from_path(location_begin.file().as_string()),
-//       t,
-//       name,
-//       id,
-//       location_begin);
-
-//     symbol.is_type = true;
-
-//     // We have to add the struct/union/class to the context before converting
-//     // its fields because there might be recursive struct/union/class
-//     (pointers)
-//     // and the code at get_type, case clang::Type::Record, needs to find the
-//     // correct type (itself). Note that the type is incomplete at this stage,
-//     it
-//     // doesn't contain the fields, which are added to the symbol later on
-//     this
-//     // method.
-
-//     sym = context.move_symbol_to_context(symbol);
-//   }
-
-//   assert(sym->is_type);
-
-//   // TODO: Fix me when we have a test case using C++ union.
-//   //       A C++ union can have member functions but not virtual functions.
-//   //       Just use struct_typet for C++?
-
-//   /* Don't continue to parse if it doesn't have a complete definition, yet.
-//    * This can happen in two cases:
-//    * a) there is no complete type definition in the translation unit, or
-//    * b) the type is being referred to under a pointer inside another type
-//    *    definition and up to this definition has not been defined, yet.
-//    */
-//   if (!rd.isCompleteDefinition())
-//     return false;
-
-//   /* Convert only while the symbol still holds the incomplete type put there
-//    * above. A record whose conversion is in progress can be re-entered -- a
-//    * field of X reaches Y and Y's base is X (#2323,
-//    * regression/esbmc-cpp/bug_fixes/github_2323_2) -- because get_base_map
-//    * (clang_cpp_convert.cpp:3390) is not gated on find_symbol the way
-//    * get_type's Record arm is. That arrival must fall through rather than
-//    bail,
-//    * which is why the id is tested as well as the flag (de9158daeb); it
-//    * terminates because every non-re-entrant arrival inserts its symbol
-//    * first. */
-
-//   if (!holds_incomplete_record(sym->get_type()))
-//     return false;
-
-//   clang::RecordDecl *rd_def = rd.getDefinition();
-//   assert(rd_def);
-
-//   /* it has a definition, now build the complete type */
-//   struct_union_typet t(c_tag);
-//   t.tag(name);
-
-//   /* Struct not complete yet. Still need methods. */
-//   t.incomplete(true);
-
-//   /* update location with that of the type's definition */
-//   get_location_from_decl(*rd_def, t.location());
-
-//   // We have to add fields before methods as the fields are likely to be used
-//   // in the methods
-//   if (get_struct_union_class_fields(*rd_def, t))
-//     return true;
-
-//   if (process_record_layout_attributes(*rd_def, t))
-//     return true;
-
-//   /* We successfully constructed the type of this symbol; complete the
-//    * incomplete-type symbol with the now-complete type definition, in place.
-//    * The order of definitions in the context matters — this type must be
-//    * defined after any of the types it is composed of — so move it to the
-//    * back of the insertion order afterwards. Since #7643 a record reached
-//    * through a pointer field is converted eagerly, so a record composed of it
-//    * can precede it; goto2c re-sorts compound types (goto2c_preprocess.cpp).
-//    *
-//    * Refresh `sym` by id: get_struct_union_class_fields() above can recurse
-//    * through field types into other records, and any of those recursions may
-//    * reorder/complete the same record, leaving the outer `sym` stale. A fresh
-//    * find_symbol() avoids using a stale pointer. (The symbol table is
-//    * node-based, so updating in place and relocating no longer dangles or
-//    * copies the symbol.) */
-//   sym = context.find_symbol(id);
-//   assert(sym && "symbol disappeared from context during field conversion");
-
-//   /* Recursive field conversion can re-enter this record and complete it.
-//    * The incomplete flag is removed only after all fields and methods have
-//    * been processed, so a complete type here means another invocation has
-//    * already completed this type. */
-//   if (!holds_incomplete_record(sym->get_type()))
-//     return false;
-
-//   sym->set_type(t);
-//   sym = context.reorder_symbol_to_back(id);
-
-//   {
-//     typet t = sym->get_type();
-//     if (get_struct_union_class_methods_decls(*rd_def, t))
-//     {
-//       sym->set_type(std::move(t));
-//       return true;
-//     }
-//     // Struct is complete
-//     t.remove(irept::a_incomplete);
-//     sym->set_type(std::move(t));
-//   }
-//   return false;
-// }
-
 bool clang_c_convertert::convert_struct(
   clang::RecordDecl *rd_def,
   struct_union_typet t,
@@ -4655,8 +4511,6 @@ void clang_c_convertert::rewrite_builtin_ref(
   }
 }
 
-static std::unordered_set<const clang::CXXBaseSpecifier *> seen_base_specifiers;
-
 void clang_c_convertert::convert_derived_to_base(
   exprt &expr,
   const typet &type,
@@ -4666,10 +4520,6 @@ void clang_c_convertert::convert_derived_to_base(
   bool operand_is_pure,
   bool operand_is_prvalue)
 {
-  for (auto it = path_begin; it != path_end; ++it)
-  {
-    const auto *spec = *it;
-  }
   // Route the derived->base conversion structurally through the nested
   // base-subobject components ("@base@<id>") added by
   // get_base_components_methods, rather than adjusting a byte offset. For a
@@ -4723,17 +4573,14 @@ void clang_c_convertert::convert_derived_to_base(
   const exprt operand = bound ? symbol_expr(*bound) : expr;
   const bool cur_is_pointer = ptr_mode || by_address;
 
-  size_t hop = 0;
   exprt cur = operand;
   for (auto it = path_begin; it != path_end; ++it)
   {
-    // DBM_PRINT("[d2b] hop=" << hop << " it=" << it);
     const clang::CXXBaseSpecifier *spec = *it;
     const clang::CXXRecordDecl *base_decl =
       spec->getType()->getAsCXXRecordDecl();
     if (!base_decl)
     {
-      // DBM_PRINT("[routed=false] virtual/nodecl");
       routed = false;
       break;
     }
@@ -4742,7 +4589,6 @@ void clang_c_convertert::convert_derived_to_base(
     const symbolt *base_sym = context.find_symbol(base_id);
     if (!base_sym)
     {
-      // DBM_PRINT("[routed=false] no symbol: " << base_id);
       routed = false;
       break;
     }
@@ -4755,26 +4601,10 @@ void clang_c_convertert::convert_derived_to_base(
     // legacy flattened layout, so fall back to the plain typecast there.
     const typet cur_struct =
       ns.follow(cur_is_pointer ? cur.type().subtype() : cur.type());
-    // DBM_PRINT(
-    //   "[d2b] follow: from=" << cur.type().identifier()
-    //                         << " -> id=" << cur_struct.id()
-    //                         << " incomplete=" << cur_struct.incomplete());
-
     if (
       !cur_struct.is_struct() ||
       !to_struct_type(cur_struct).has_component(comp))
     {
-      if (cur_struct.is_struct())
-      {
-        // DBM_PRINT("[nocomp] want=" << comp);
-        // const struct_typet &st = to_struct_type(cur_struct);
-        // DBM_PRINT("[nocomp] tag=" << st.tag());
-        // DBM_PRINT("[nocomp] incomplete=" << st.incomplete());
-        // DBM_PRINT("[nocomp] ncomponents=" << st.components().size());
-        // for (const auto &c : st.components())
-        //   DBM_PRINT("[nocomp]   comp=" << c.name());
-      }
-      // DBM_PRINT("ROUTED = FALSE 3");
       routed = false;
       break;
     }
@@ -4805,7 +4635,6 @@ void clang_c_convertert::convert_derived_to_base(
     else
       cur = member_exprt(cur, comp, base_t);
   }
-  // DBM_PRINT("[d2b] path loop finished");
 
   if (routed)
   {
@@ -4858,6 +4687,7 @@ void clang_c_convertert::convert_derived_to_base(
     // CK_UncheckedDerivedToBase was a no-op.
     gen_typecast(ns, expr, type);
 }
+
 
 bool clang_c_convertert::get_base_to_derived_member_pointer(
   const clang::CastExpr &,

@@ -842,6 +842,11 @@ public:
   {
     try
     {
+      if (!(type->get_width() == from_->type->get_width()))
+      {
+        type->dump();
+        DBM_PRINT(from_);
+      }
       assert(type->get_width() == from_->type->get_width());
     }
     catch (const type2t::symbolic_type_excp &)
@@ -1496,6 +1501,13 @@ public:
       implicit(is_implicit)
   {
     assert(ptrobj->expr_id != expr2t::constant_int_id);
+    if (!(ptrobj->expr_id != expr2t::address_of_id))
+    {
+      DBM_PRINT("RHS:");
+      DBM_PRINT(expr2t::address_of_id);
+      DBM_PRINT("LHS:");
+      ptrobj->dump();
+    }
     assert(ptrobj->expr_id != expr2t::address_of_id);
   }
   address_of2t(const address_of2t &ref) = default;
@@ -1693,9 +1705,8 @@ public:
       source->type->type_id != type2t::pointer_id &&
       source->type->type_id != type2t::array_id)
     {
-      if (!(
-        struct_union_get_component_number(source->type, memb).has_value() ==
-        (type->type_id != type2t::code_id)))
+      if (!(struct_union_get_component_number(source->type, memb).has_value() ==
+            (type->type_id != type2t::code_id)))
       {
         DBM_PRINT("HERE");
         DBM_PRINT("TYPE");
