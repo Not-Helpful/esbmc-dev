@@ -321,6 +321,12 @@ void clang_cpp_adjust_irep2::align_call_return_type(
   if (!is_sideeffect2t(expr))
     return;
 
+  // One symbol serves every shuffle/convert; keep each call's own type.
+  if (
+    has_prefix(callee.id, "c:@F@__ESBMC_shufflevector") ||
+    has_prefix(callee.id, "c:@F@__ESBMC_convertvector"))
+    return;
+
   // Read the return type in legacy form: "constructor" is an irept id with no
   // IREP2 spelling to test against.
   const typet &ret = to_code_type(callee.get_type()).return_type();
