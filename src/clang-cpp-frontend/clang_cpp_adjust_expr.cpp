@@ -400,10 +400,15 @@ void clang_cpp_adjust::align_se_function_call_return_type(
     return;
 
   // align the side effect's type at callsite with the
-  // function return type. But ignore constructors
+  // function return type. Ignore constructors, and keep the call's own type
+  // when the callee is declared `void ()` (custom-typechecked Clang builtins
+  // carry their real type on the CallExpr, not the symbol).
   const typet &return_type =
     static_cast<const typet &>(f_op.type().return_type());
-  if (return_type.id() != "constructor" && return_type.is_not_nil())
+  if (
+    return_type.id() != "constructor" && return_type.is_not_nil() &&
+    !(return_type.id() == typet::t_empty && expr.type().is_not_nil() &&
+      expr.type().id() != typet::t_empty))
     expr.type() = return_type;
 }
 

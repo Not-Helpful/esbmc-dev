@@ -324,7 +324,10 @@ void clang_cpp_adjust_irep2::align_call_return_type(
   // Read the return type in legacy form: "constructor" is an irept id with no
   // IREP2 spelling to test against.
   const typet &ret = to_code_type(callee.get_type()).return_type();
-  if (ret.is_nil() || ret.id() == "constructor")
+  if (
+    ret.is_nil() || ret.id() == "constructor" ||
+    (ret.id() == typet::t_empty && !is_nil_type(expr->type) &&
+     !is_empty_type(expr->type)))
     return;
 
   const type2tc ret2 = migrate_type(ret);
